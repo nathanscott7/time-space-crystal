@@ -1,0 +1,2646 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Time/Space Crystal — Sculptor &amp; Multi-Listener Projection</title>
+  <meta name="description" content="Interactive 3D Time/Space harmonic crystal synthesizer with a 3D Crystal Sculptor and Multi-Listener Projections." />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 32 32%27%3E%3Cpolygon points=%2716,2 28,10 28,22 16,30 4,22 4,10%27 fill=%27%230ea5e9%27 fill-opacity=%270.18%27 stroke=%27%2338bdf8%27 stroke-width=%272%27/%3E%3Cpolyline points=%2728,10 16,18 4,10%27 fill=%27none%27 stroke=%27%23f59e0b%27 stroke-width=%271.5%27/%3E%3Cline x1=%2716%27 y1=%2730%27 x2=%2716%27 y2=%2718%27 stroke=%27%2314b8a6%27 stroke-width=%271.5%27/%3E%3C/svg%3E" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    (function() {
+      try {
+        var saved = localStorage.getItem("timespace_theme");
+        if (saved === "light" || (!saved && window.matchMedia && window.matchMedia("(prefers-color-scheme: light)").matches)) {
+          document.documentElement.classList.add("light");
+        }
+      } catch (e) {}
+    })();
+  </script>
+  <style>
+    :root {
+      --background: #0d1117;
+      --card: #151b23;
+      --border: #263040;
+      --foreground: #e6edf3;
+      --muted-foreground: #8b949e;
+      --primary: #38bdf8;
+      --primary-foreground: #07131d;
+      --secondary: #1e2734;
+      --error: #f87171;
+      --chart-1: #38bdf8;
+      --chart-2: #2dd4bf;
+      --chart-3: #f59e0b;
+      --chart-4: #0ea5e9;
+      --chart-5: #10b981;
+    }
+    :root.light {
+      --background: #f6f5f1;
+      --card: #ffffff;
+      --border: #dcdad3;
+      --foreground: #181a1f;
+      --muted-foreground: #5c6370;
+      --primary: #0369a1;
+      --primary-foreground: #ffffff;
+      --secondary: #eceae3;
+      --error: #dc2626;
+      --chart-1: #0284c7;
+      --chart-2: #0d9488;
+      --chart-3: #d97706;
+      --chart-4: #0369a1;
+      --chart-5: #059669;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+    canvas {
+      display: block;
+      touch-action: none;
+    }
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      background: transparent;
+      cursor: pointer;
+    }
+    input[type="range"]::-webkit-slider-runnable-track {
+      height: 4px;
+      border-radius: 999px;
+      background: var(--border);
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      background: var(--primary);
+      margin-top: -5px;
+      border: 2px solid var(--card);
+      transition: transform 0.12s ease;
+    }
+    input[type="range"]::-webkit-slider-thumb:hover {
+      transform: scale(1.15);
+    }
+    input[type="range"]::-moz-range-track {
+      height: 4px;
+      border-radius: 999px;
+      background: var(--border);
+    }
+    input[type="range"]::-moz-range-thumb {
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      background: var(--primary);
+      border: 2px solid var(--card);
+    }
+    .tab-strip::-webkit-scrollbar { display: none; }
+    .tab-strip {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+  </style>
+</head>
+<body class="bg-[var(--background)] text-[var(--foreground)] min-h-full">
+  <div class="max-w-7xl mx-auto px-3 sm:px-6 py-4 sm:py-5 space-y-4">
+
+    <!-- Header / Primary Transport -->
+    <header class="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-[var(--border)]">
+      <div class="min-w-0">
+        <h1 class="text-base sm:text-lg font-semibold tracking-tight text-[var(--foreground)]">
+          Time/Space Crystal
+        </h1>
+        <p class="text-xs text-[var(--muted-foreground)] mt-0.5">
+          Sculpt 3D temporal harmonic crystals &amp; project them through multiple simultaneous listeners
+        </p>
+      </div>
+
+      <div class="flex items-center gap-2 flex-wrap">
+        <button id="btn-play" type="button"
+          class="inline-flex items-center gap-2 px-4 py-2 rounded-lg text-xs font-medium bg-[var(--primary)] text-[var(--primary-foreground)] hover:opacity-90 active:scale-[0.98] transition cursor-pointer">
+          <svg id="icon-play" class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="currentColor">
+            <polygon points="6,4 20,12 6,20"></polygon>
+          </svg>
+          <svg id="icon-pause" class="w-3.5 h-3.5 hidden" viewBox="0 0 24 24" fill="currentColor">
+            <rect x="6" y="4" width="4" height="16"></rect>
+            <rect x="14" y="4" width="4" height="16"></rect>
+          </svg>
+          <span id="label-play">Project into Space/Time</span>
+        </button>
+
+        <button id="btn-resonate-all" type="button"
+          title="Strike the whole crystal simultaneously (timeless chord)"
+          class="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-medium bg-[var(--card)] text-[var(--foreground)] border border-[var(--border)] hover:bg-[var(--secondary)] transition cursor-pointer">
+          <span>Strike Whole</span>
+        </button>
+
+        <button id="btn-toggle-sculpt" type="button"
+          class="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-medium bg-[var(--card)] text-[var(--foreground)] border border-[var(--border)] hover:bg-[var(--secondary)] transition cursor-pointer">
+          <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <polygon points="12 2 22 8.5 22 15.5 12 22 2 15.5 2 8.5 12 2"></polygon>
+            <line x1="12" y1="22" x2="12" y2="15.5"></line>
+            <polyline points="22 8.5 12 15.5 2 8.5"></polyline>
+          </svg>
+          <span id="label-sculpt">Sculpt Crystal</span>
+        </button>
+
+        <button id="btn-theme-toggle" type="button"
+          title="Switch light / dark theme"
+          class="inline-flex items-center justify-center px-2.5 py-2 rounded-lg text-xs font-medium bg-[var(--card)] text-[var(--foreground)] border border-[var(--border)] hover:bg-[var(--secondary)] transition cursor-pointer">
+          <span id="label-theme">Light</span>
+        </button>
+
+        <button id="btn-mobile-controls" type="button"
+          class="sm:hidden inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-medium bg-[var(--card)] text-[var(--foreground)] border border-[var(--border)]">
+          <span>Lattices</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Selector Strip: Crystal Lattice & Global Root / Volume -->
+    <section id="selector-bar" class="hidden sm:flex flex-col md:flex-row md:items-center justify-between gap-3 bg-[var(--card)] border border-[var(--border)] rounded-xl p-3">
+      <div class="flex flex-col sm:flex-row sm:items-center gap-2 min-w-0">
+        <span class="text-xs font-medium text-[var(--muted-foreground)] shrink-0">Crystal Lattice</span>
+        <div id="crystal-tabs" class="tab-strip flex items-center gap-1 overflow-x-auto whitespace-nowrap">
+          <button data-crystal="octahedron" class="crystal-btn px-2.5 py-1.5 rounded-md text-xs font-medium transition cursor-pointer">Octahedral Quartz</button>
+          <button data-crystal="dodecahedron" class="crystal-btn px-2.5 py-1.5 rounded-md text-xs font-medium transition cursor-pointer">Dodecahedral Tonnetz</button>
+          <button data-crystal="cube" class="crystal-btn px-2.5 py-1.5 rounded-md text-xs font-medium transition cursor-pointer">Cubic Fugue</button>
+          <button data-crystal="icosahedron" class="crystal-btn px-2.5 py-1.5 rounded-md text-xs font-medium transition cursor-pointer">Spectral Bell</button>
+          <button data-crystal="custom" class="crystal-btn px-2.5 py-1.5 rounded-md text-xs font-medium transition cursor-pointer">Custom Crystal</button>
+        </div>
+      </div>
+
+      <div class="h-px md:h-5 md:w-px bg-[var(--border)] shrink-0"></div>
+
+      <div class="flex flex-wrap items-center gap-3 shrink-0">
+        <div class="flex items-center gap-1">
+          <span class="text-xs text-[var(--muted-foreground)] mr-1">Root</span>
+          <button data-hz="261.63" data-name="C" class="root-btn px-2 py-1 rounded text-xs font-mono transition cursor-pointer">C</button>
+          <button data-hz="293.66" data-name="D" class="root-btn px-2 py-1 rounded text-xs font-mono transition cursor-pointer">D</button>
+          <button data-hz="311.13" data-name="Eb" class="root-btn px-2 py-1 rounded text-xs font-mono transition cursor-pointer">Eb</button>
+          <button data-hz="349.23" data-name="F" class="root-btn px-2 py-1 rounded text-xs font-mono transition cursor-pointer">F</button>
+          <button data-hz="392.00" data-name="G" class="root-btn px-2 py-1 rounded text-xs font-mono transition cursor-pointer">G</button>
+          <button data-hz="220.00" data-name="A" class="root-btn px-2 py-1 rounded text-xs font-mono transition cursor-pointer">A</button>
+        </div>
+        <div class="flex items-center gap-2">
+          <span class="text-xs text-[var(--muted-foreground)]">Vol</span>
+          <input id="slider-volume" type="range" min="0" max="100" step="1" value="72" class="w-20" />
+        </div>
+      </div>
+    </section>
+
+    <!-- Collapsible Crystal Sculptor Toolbar (Shown when Sculpt Mode is active) -->
+    <section id="sculpt-panel" class="hidden bg-[var(--card)] border border-[var(--border)] rounded-xl p-3.5 space-y-3">
+      <div class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-[var(--border)]">
+        <div class="flex items-center gap-2 min-w-0">
+          <span class="text-xs font-semibold text-[var(--foreground)]">Crystal Sculptor</span>
+          <span id="sculpt-node-count" class="text-xs font-mono text-[var(--muted-foreground)]">0 facets</span>
+        </div>
+        <div class="flex flex-wrap items-center gap-1.5">
+          <button id="btn-sculpt-seed" type="button"
+            class="px-2.5 py-1 rounded-md text-xs border border-[var(--border)] text-[var(--foreground)] hover:bg-[var(--secondary)] transition cursor-pointer">
+            Generate Symmetric Seed
+          </button>
+          <button id="btn-sculpt-clone" type="button"
+            title="Start sculpting from the current preset lattice"
+            class="px-2.5 py-1 rounded-md text-xs border border-[var(--border)] text-[var(--foreground)] hover:bg-[var(--secondary)] transition cursor-pointer">
+            Clone Current Lattice
+          </button>
+          <button id="btn-sculpt-clear" type="button"
+            class="px-2.5 py-1 rounded-md text-xs border border-[var(--border)] text-[var(--muted-foreground)] hover:text-[var(--foreground)] hover:bg-[var(--secondary)] transition cursor-pointer">
+            Clear to Core
+          </button>
+          <button id="btn-sculpt-done" type="button"
+            class="px-2.5 py-1 rounded-md text-xs font-medium bg-[var(--primary)] text-[var(--primary-foreground)] hover:opacity-90 transition cursor-pointer">
+            Done
+          </button>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-12 gap-3 items-start">
+        <!-- Placement & Symmetry -->
+        <div class="md:col-span-5 space-y-2.5">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <span class="text-xs text-[var(--muted-foreground)]">Symmetry on Click</span>
+            <div class="flex items-center gap-1">
+              <button data-sym="none" class="sym-btn px-2 py-1 rounded text-xs transition cursor-pointer">Single</button>
+              <button data-sym="mirror" class="sym-btn px-2 py-1 rounded text-xs transition cursor-pointer">Mirror 2×</button>
+              <button data-sym="axial" class="sym-btn px-2 py-1 rounded text-xs transition cursor-pointer">Ring 4×</button>
+              <button data-sym="octa" class="sym-btn px-2 py-1 rounded text-xs transition cursor-pointer">Star 6×</button>
+            </div>
+          </div>
+
+          <div class="space-y-1">
+            <div class="flex items-center justify-between text-xs">
+              <label for="slider-sculpt-z" class="text-[var(--muted-foreground)]">Placement Plane Depth (t₃)</label>
+              <span id="val-sculpt-z" class="font-mono tabular-nums text-[var(--foreground)]">+0.00</span>
+            </div>
+            <input id="slider-sculpt-z" type="range" min="-0.95" max="0.95" step="0.05" value="0" class="w-full" />
+          </div>
+        </div>
+
+        <!-- Pitch Ratio Mode -->
+        <div class="md:col-span-4 space-y-2">
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-xs text-[var(--muted-foreground)]">Facet Tuning</span>
+            <label class="inline-flex items-center gap-1.5 text-xs text-[var(--foreground)] cursor-pointer select-none">
+              <input id="chk-auto-tune" type="checkbox" checked class="accent-[var(--primary)] cursor-pointer" />
+              <span>Auto-Tune from 3D Position</span>
+            </label>
+          </div>
+          <div class="flex items-center gap-2">
+            <select id="select-sculpt-ratio"
+              class="w-full px-2.5 py-1.5 rounded-md text-xs font-mono bg-[var(--background)] border border-[var(--border)] text-[var(--foreground)]">
+              <option value="0.5|1:2">1:2 · Octave Below</option>
+              <option value="0.6666667|2:3">2:3 · Fifth Below</option>
+              <option value="0.75|3:4">3:4 · Fourth Below</option>
+              <option value="0.8333333|5:6">5:6 · Minor 3rd Below</option>
+              <option value="1|1:1" selected>1:1 · Unison Core</option>
+              <option value="1.125|9:8">9:8 · Major 2nd</option>
+              <option value="1.2|6:5">6:5 · Minor 3rd</option>
+              <option value="1.25|5:4">5:4 · Major 3rd</option>
+              <option value="1.3333333|4:3">4:3 · Perfect 4th</option>
+              <option value="1.4|7:5">7:5 · Harmonic Tritone</option>
+              <option value="1.5|3:2">3:2 · Perfect 5th</option>
+              <option value="1.6|8:5">8:5 · Minor 6th</option>
+              <option value="1.6666667|5:3">5:3 · Major 6th</option>
+              <option value="1.75|7:4">7:4 · Harmonic 7th</option>
+              <option value="1.875|15:8">15:8 · Major 7th</option>
+              <option value="2|2:1">2:1 · Octave Above</option>
+              <option value="2.25|9:4">9:4 · Major 9th</option>
+              <option value="2.5|5:2">5:2 · Major 10th</option>
+              <option value="3|3:1">3:1 · Twelfth</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Selected Facet Inspector -->
+        <div class="md:col-span-3 space-y-2 md:border-l md:border-[var(--border)] md:pl-3">
+          <div class="flex items-center justify-between text-xs">
+            <span class="text-[var(--muted-foreground)]">Selected Facet</span>
+            <span id="selected-node-label" class="font-mono text-[var(--foreground)]">None</span>
+          </div>
+          <div class="flex items-center gap-1.5">
+            <button id="btn-apply-ratio" type="button" disabled
+              class="flex-1 px-2 py-1.5 rounded-md text-xs border border-[var(--border)] text-[var(--foreground)] hover:bg-[var(--secondary)] disabled:opacity-40 transition cursor-pointer">
+              Set Ratio
+            </button>
+            <button id="btn-delete-node" type="button" disabled
+              class="px-2.5 py-1.5 rounded-md text-xs border border-[var(--border)] text-[var(--error)] hover:bg-[var(--secondary)] disabled:opacity-40 transition cursor-pointer">
+              Delete
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Main Two-Column Instrument Workspace -->
+    <main class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+
+      <!-- Left: 3D Time/Space Crystal Viewport -->
+      <section class="lg:col-span-7 bg-[var(--card)] border border-[var(--border)] rounded-xl overflow-hidden flex flex-col">
+        <div class="flex items-center justify-between gap-2 px-4 py-2.5 border-b border-[var(--border)]">
+          <div class="flex items-center gap-2 min-w-0">
+            <span class="text-xs font-semibold text-[var(--foreground)]">Time/Space</span>
+            <span class="text-xs text-[var(--muted-foreground)] truncate" id="crystal-subtitle">
+              19-node 5-limit Just Intonation lattice · pure harmonic ratios
+            </span>
+          </div>
+          <div class="flex items-center gap-1.5 shrink-0">
+            <button id="btn-auto-rotate" type="button"
+              class="px-2 py-1 rounded text-xs border border-[var(--border)] text-[var(--muted-foreground)] hover:text-[var(--foreground)] transition cursor-pointer">
+              Auto-Orbit: On
+            </button>
+          </div>
+        </div>
+
+        <div class="relative w-full h-[370px] sm:h-[470px] lg:h-[530px]">
+          <canvas id="crystal-canvas" class="w-full h-full"></canvas>
+
+          <!-- Coordinate & Multi-Listener Convergence Readout Overlay -->
+          <div class="pointer-events-none absolute top-3 left-3 flex flex-col gap-1 text-xs font-mono tabular-nums bg-[var(--background)]/85 backdrop-blur-sm border border-[var(--border)] rounded-lg px-2.5 py-1.5 max-w-[92%]">
+            <div class="flex items-center gap-2.5 flex-wrap">
+              <span id="hud-listener-tag" class="font-semibold text-[var(--foreground)]">Listener A</span>
+              <span class="text-[var(--muted-foreground)]">t₁ <strong id="coord-t1" class="text-[var(--foreground)] font-medium">+0.00</strong></span>
+              <span class="text-[var(--muted-foreground)]">t₂ <strong id="coord-t2" class="text-[var(--foreground)] font-medium">+0.00</strong></span>
+              <span class="text-[var(--muted-foreground)]">t₃ <strong id="coord-t3" class="text-[var(--foreground)] font-medium">+0.00</strong></span>
+            </div>
+            <div id="active-ratios" class="text-[var(--muted-foreground)] truncate max-w-[280px] sm:max-w-[380px]">
+              Click any crystal node or press Project
+            </div>
+            <div id="convergence-banner" class="hidden text-xs font-medium text-[var(--foreground)]">
+              Harmonic convergence detected
+            </div>
+          </div>
+
+          <!-- Interaction Hint -->
+          <div class="pointer-events-none absolute bottom-3 left-3 right-3 flex items-center justify-between text-xs text-[var(--muted-foreground)]">
+            <span id="hint-text" class="bg-[var(--background)]/85 backdrop-blur-sm border border-[var(--border)] rounded-md px-2.5 py-1">
+              Drag to orbit view · Click any node to resonate · Scroll to zoom
+            </span>
+          </div>
+        </div>
+
+        <!-- Axis Legend Footer -->
+        <div class="grid grid-cols-3 gap-2 px-4 py-2.5 border-t border-[var(--border)] text-xs">
+          <div class="min-w-0">
+            <span class="font-medium text-[var(--foreground)]">t₁ Sequence</span>
+            <p class="text-[var(--muted-foreground)] truncate">Fifths &amp; cadential motion</p>
+          </div>
+          <div class="min-w-0">
+            <span class="font-medium text-[var(--foreground)]">t₂ Branching</span>
+            <p class="text-[var(--muted-foreground)] truncate">Parallel major/minor moods</p>
+          </div>
+          <div class="min-w-0">
+            <span class="font-medium text-[var(--foreground)]">t₃ Depth</span>
+            <p class="text-[var(--muted-foreground)] truncate">Octave &amp; overtone shimmer</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- Right: Multi-Listener Space/Time Translation & Controls -->
+      <section class="lg:col-span-5 space-y-4">
+
+        <!-- Space/Time Unfolding Visualizer -->
+        <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl overflow-hidden">
+          <div class="flex items-center justify-between gap-2 px-4 py-2.5 border-b border-[var(--border)]">
+            <span class="text-xs font-semibold text-[var(--foreground)]">Space/Time Projection</span>
+            <div id="ribbon-legend" class="flex items-center gap-2 text-xs font-mono text-[var(--muted-foreground)]"></div>
+          </div>
+
+          <div class="p-3 space-y-2.5">
+            <div>
+              <div class="flex items-center justify-between text-xs text-[var(--muted-foreground)] mb-1">
+                <span>Unfolding Linear Score (past ← now)</span>
+                <span id="active-chord-name" class="font-mono text-[var(--foreground)] truncate max-w-[170px]">Paused</span>
+              </div>
+              <div class="w-full h-[126px] rounded-lg border border-[var(--border)] overflow-hidden bg-[var(--background)]">
+                <canvas id="timeline-canvas" class="w-full h-full"></canvas>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-2 gap-2.5">
+              <div>
+                <div class="text-xs text-[var(--muted-foreground)] mb-1">Time Domain (Wave)</div>
+                <div class="w-full h-[72px] rounded-lg border border-[var(--border)] overflow-hidden bg-[var(--background)]">
+                  <canvas id="wave-canvas" class="w-full h-full"></canvas>
+                </div>
+              </div>
+              <div>
+                <div class="text-xs text-[var(--muted-foreground)] mb-1">Frequency Domain (Dual)</div>
+                <div class="w-full h-[72px] rounded-lg border border-[var(--border)] overflow-hidden bg-[var(--background)]">
+                  <canvas id="spectrum-canvas" class="w-full h-full"></canvas>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Multi-Listener Projections Panel -->
+        <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-3.5">
+          <!-- Listener Roster Bar -->
+          <div class="flex flex-wrap items-center justify-between gap-2 pb-2.5 border-b border-[var(--border)]">
+            <div class="flex items-center gap-1.5 flex-wrap" id="listener-tabs"></div>
+
+            <div class="flex items-center gap-1.5">
+              <button id="btn-add-listener" type="button"
+                class="px-2.5 py-1 rounded-md text-xs font-medium border border-[var(--border)] text-[var(--foreground)] hover:bg-[var(--secondary)] transition cursor-pointer">
+                + Add Listener
+              </button>
+              <button id="btn-stereo-split" type="button"
+                title="Separate simultaneous listeners across left/right stereo field"
+                class="px-2 py-1 rounded-md text-xs border border-[var(--border)] text-[var(--muted-foreground)] hover:text-[var(--foreground)] transition cursor-pointer">
+                Stereo Split: On
+              </button>
+            </div>
+          </div>
+
+          <!-- Focused Listener Header & Quick Mute/Remove -->
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center gap-2">
+              <span id="focused-dot" class="w-2.5 h-2.5 rounded-full shrink-0"></span>
+              <span id="focused-title" class="text-xs font-semibold text-[var(--foreground)]">Listener A · Glass Celesta</span>
+            </div>
+            <div class="flex items-center gap-1.5">
+              <button id="btn-listener-mute" type="button"
+                class="px-2 py-1 rounded text-xs border border-[var(--border)] text-[var(--muted-foreground)] hover:text-[var(--foreground)] transition cursor-pointer">
+                Mute
+              </button>
+              <button id="btn-listener-remove" type="button"
+                class="hidden px-2 py-1 rounded text-xs border border-[var(--border)] text-[var(--error)] hover:bg-[var(--secondary)] transition cursor-pointer">
+                Remove
+              </button>
+            </div>
+          </div>
+
+          <!-- Path Selector for Focused Listener -->
+          <div class="space-y-1.5">
+            <span class="text-xs text-[var(--muted-foreground)]">Trajectory Through Time/Space</span>
+            <div id="path-tabs" class="tab-strip flex items-center gap-1 overflow-x-auto whitespace-nowrap">
+              <button data-path="helix" class="path-btn px-2.5 py-1.5 rounded-md text-xs font-medium transition cursor-pointer">Helix</button>
+              <button data-path="pendulum" class="path-btn px-2.5 py-1.5 rounded-md text-xs font-medium transition cursor-pointer">Crab Canon</button>
+              <button data-path="lissajous" class="path-btn px-2.5 py-1.5 rounded-md text-xs font-medium transition cursor-pointer">Lissajous</button>
+              <button data-path="drift" class="path-btn px-2.5 py-1.5 rounded-md text-xs font-medium transition cursor-pointer">Branch Walk</button>
+              <button data-path="manual" class="path-btn px-2.5 py-1.5 rounded-md text-xs font-medium transition cursor-pointer">Manual Probe</button>
+            </div>
+          </div>
+
+          <!-- Temporal Flow (Speed) -->
+          <div class="space-y-1">
+            <div class="flex items-center justify-between text-xs">
+              <label for="slider-speed" class="text-[var(--muted-foreground)]">Temporal Flow (Reverse ↔ Freeze ↔ Forward)</label>
+              <span id="val-speed" class="font-mono tabular-nums text-[var(--foreground)]">+1.00×</span>
+            </div>
+            <div class="flex items-center gap-2">
+              <input id="slider-speed" type="range" min="-2" max="2" step="0.05" value="1" class="w-full" />
+              <button id="btn-freeze" type="button"
+                class="px-2 py-1 rounded text-xs border border-[var(--border)] text-[var(--muted-foreground)] hover:text-[var(--foreground)] shrink-0 cursor-pointer">
+                Freeze
+              </button>
+            </div>
+          </div>
+
+          <!-- Slice Plane Angle -->
+          <div class="space-y-1">
+            <div class="flex items-center justify-between text-xs">
+              <label for="slider-slice" class="text-[var(--muted-foreground)]">Slice Plane Angle (Unique Perspective)</label>
+              <span id="val-slice" class="font-mono tabular-nums text-[var(--foreground)]">24°</span>
+            </div>
+            <input id="slider-slice" type="range" min="0" max="180" step="1" value="24" class="w-full" />
+          </div>
+
+          <!-- Manual Depth Slider (shown when focused listener is Manual Probe) -->
+          <div id="manual-depth-row" class="hidden space-y-1 pt-1 border-t border-[var(--border)]">
+            <div class="flex items-center justify-between text-xs">
+              <label for="slider-manual-z" class="text-[var(--muted-foreground)]">Manual Probe t₃ Depth</label>
+              <span id="val-manual-z" class="font-mono tabular-nums text-[var(--foreground)]">+0.00</span>
+            </div>
+            <input id="slider-manual-z" type="range" min="-1" max="1" step="0.02" value="0" class="w-full" />
+          </div>
+
+          <!-- Aperture & Shimmer -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div class="space-y-1">
+              <div class="flex items-center justify-between text-xs">
+                <label for="slider-aperture" class="text-[var(--muted-foreground)]">Aperture (Density)</label>
+                <span id="val-aperture" class="font-mono tabular-nums text-[var(--foreground)]">0.66</span>
+              </div>
+              <input id="slider-aperture" type="range" min="0.32" max="1.15" step="0.01" value="0.66" class="w-full" />
+            </div>
+
+            <div class="space-y-1">
+              <div class="flex items-center justify-between text-xs">
+                <label for="slider-shimmer" class="text-[var(--muted-foreground)]">Global Shimmer</label>
+                <span id="val-shimmer" class="font-mono tabular-nums text-[var(--foreground)]">55%</span>
+              </div>
+              <input id="slider-shimmer" type="range" min="0" max="100" step="1" value="55" class="w-full" />
+            </div>
+          </div>
+
+          <!-- Octave Register & Reset -->
+          <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-[var(--border)]">
+            <div class="flex items-center gap-1.5">
+              <span class="text-xs text-[var(--muted-foreground)]">Register</span>
+              <button data-oct="-1" class="oct-btn px-2 py-1 rounded text-xs font-mono transition cursor-pointer">-1 Oct</button>
+              <button data-oct="0" class="oct-btn px-2 py-1 rounded text-xs font-mono transition cursor-pointer">Base</button>
+              <button data-oct="1" class="oct-btn px-2 py-1 rounded text-xs font-mono transition cursor-pointer">+1 Oct</button>
+            </div>
+            <button id="btn-reset-listener" type="button"
+              class="text-xs text-[var(--muted-foreground)] hover:text-[var(--foreground)] transition cursor-pointer">
+              Reset Listener
+            </button>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    (() => {
+      // =========================================================================
+      // 1. THEME-AWARE COLOR PALETTE
+      // =========================================================================
+      const palette = {
+        isLight: false,
+        bg: '#111318',
+        card: '#181b22',
+        fg: '#e6e8ec',
+        muted: '#8c93a3',
+        border: '#2a303c',
+        primary: '#38bdf8',
+        c1: '#0ea5e9',
+        c2: '#14b8a6',
+        c3: '#f59e0b',
+        c4: '#0284c7',
+        c5: '#10b981'
+      };
+
+      function readCssVar(styles, name, fallback) {
+        const val = styles.getPropertyValue(name).trim();
+        return val || fallback;
+      }
+
+      function parseColorLuminance(colorStr) {
+        const el = document.createElement('div');
+        el.style.color = colorStr;
+        document.body.appendChild(el);
+        const rgb = getComputedStyle(el).color;
+        document.body.removeChild(el);
+        const m = rgb.match(/\d+/g);
+        if (!m || m.length < 3) return 0.1;
+        const [r, g, b] = m.map(n => Number(n) / 255);
+        return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+      }
+
+      function refreshTheme() {
+        const styles = getComputedStyle(document.documentElement);
+        palette.bg = readCssVar(styles, '--background', '#111318');
+        palette.card = readCssVar(styles, '--card', '#181b22');
+        palette.fg = readCssVar(styles, '--foreground', '#e6e8ec');
+        palette.muted = readCssVar(styles, '--muted-foreground', '#8c93a3');
+        palette.border = readCssVar(styles, '--border', '#2a303c');
+        palette.primary = readCssVar(styles, '--primary', '#38bdf8');
+        palette.c1 = readCssVar(styles, '--chart-1', '#0ea5e9');
+        palette.c2 = readCssVar(styles, '--chart-2', '#14b8a6');
+        palette.c3 = readCssVar(styles, '--chart-3', '#d97706');
+        palette.c4 = readCssVar(styles, '--chart-4', '#0284c7');
+        palette.c5 = readCssVar(styles, '--chart-5', '#059669');
+        palette.isLight =
+          document.documentElement.classList.contains('light') ||
+          parseColorLuminance(palette.bg) > 0.5;
+        hexToRgba.cache?.clear();
+        if (typeof renderListenerUI === 'function') renderListenerUI();
+      }
+
+      function hexToRgba(colorStr, alpha) {
+        if (!hexToRgba.cache) hexToRgba.cache = new Map();
+        let rgb = hexToRgba.cache.get(colorStr);
+        if (!rgb) {
+          const el = document.createElement('div');
+          el.style.color = colorStr;
+          document.body.appendChild(el);
+          const comp = getComputedStyle(el).color;
+          document.body.removeChild(el);
+          const m = comp.match(/\d+/g);
+          rgb = m ? [Number(m[0]), Number(m[1]), Number(m[2])] : [100, 160, 220];
+          hexToRgba.cache.set(colorStr, rgb);
+        }
+        return `rgba(${rgb[0]}, ${rgb[1]}, ${rgb[2]}, ${alpha})`;
+      }
+
+      function listenerColor(slotIndex) {
+        if (slotIndex === 0) return palette.c3; // Listener A: warm amber
+        if (slotIndex === 1) return palette.c1; // Listener B: luminous cyan/sky
+        return palette.c2;                      // Listener C: deep emerald/teal
+      }
+
+      window.addEventListener('themechange', refreshTheme);
+      new MutationObserver(refreshTheme).observe(document.documentElement, {
+        attributes: true,
+        attributeFilter: ['class', 'style', 'data-theme']
+      });
+      refreshTheme();
+
+      // =========================================================================
+      // 2. HARMONIC MATH & CRYSTAL GEOMETRY BUILDERS
+      // =========================================================================
+      const NOTE_NAMES = ['C', 'C♯', 'D', 'E♭', 'E', 'F', 'F♯', 'G', 'A♭', 'A', 'B♭', 'B'];
+      const RATIO_PALETTE = [
+        { r: 1 / 2, lbl: '1:2' },
+        { r: 5 / 8, lbl: '5:8' },
+        { r: 2 / 3, lbl: '2:3' },
+        { r: 3 / 4, lbl: '3:4' },
+        { r: 5 / 6, lbl: '5:6' },
+        { r: 8 / 9, lbl: '8:9' },
+        { r: 1 / 1, lbl: '1:1' },
+        { r: 9 / 8, lbl: '9:8' },
+        { r: 6 / 5, lbl: '6:5' },
+        { r: 5 / 4, lbl: '5:4' },
+        { r: 4 / 3, lbl: '4:3' },
+        { r: 7 / 5, lbl: '7:5' },
+        { r: 3 / 2, lbl: '3:2' },
+        { r: 8 / 5, lbl: '8:5' },
+        { r: 5 / 3, lbl: '5:3' },
+        { r: 7 / 4, lbl: '7:4' },
+        { r: 15 / 8, lbl: '15:8' },
+        { r: 2 / 1, lbl: '2:1' },
+        { r: 9 / 4, lbl: '9:4' },
+        { r: 5 / 2, lbl: '5:2' },
+        { r: 3 / 1, lbl: '3:1' }
+      ];
+
+      function ratioToNoteName(ratio, rootHz) {
+        const freq = Math.max(20, rootHz * ratio);
+        const midi = Math.round(69 + 12 * Math.log2(freq / 440));
+        const name = NOTE_NAMES[((midi % 12) + 12) % 12];
+        const oct = Math.floor(midi / 12) - 1;
+        return `${name}${oct}`;
+      }
+
+      function gcd(a, b) { return b === 0 ? a : gcd(b, a % b); }
+      function simplifyRatio(num, den) {
+        const g = gcd(Math.round(num), Math.round(den));
+        return `${Math.round(num / g)}:${Math.round(den / g)}`;
+      }
+
+      function autoTuneFromPosition(x, y, z) {
+        // Maps (t1=fifths, t2=thirds, t3=octave) cleanly to pure Just Intonation ratio
+        const fifthSteps = Math.round(x * 2.0);
+        const thirdSteps = Math.round(y * 1.4);
+        let ratio = Math.pow(3 / 2, fifthSteps) * Math.pow(5 / 4, thirdSteps);
+        while (ratio > 1.95) ratio /= 2;
+        while (ratio < 0.72) ratio *= 2;
+        if (z > 0.35) ratio *= 2;
+        else if (z < -0.35) ratio *= 0.5;
+        let best = RATIO_PALETTE[6];
+        let bestErr = Infinity;
+        for (const item of RATIO_PALETTE) {
+          const err = Math.abs(Math.log2(item.r / ratio));
+          if (err < bestErr) { bestErr = err; best = item; }
+        }
+        return best;
+      }
+
+      function buildEdgesAndFaces(nodes, edgeDistMin, edgeDistMax, makeFaces = true) {
+        const edges = [];
+        const adj = Array.from({ length: nodes.length }, () => []);
+        for (let i = 0; i < nodes.length; i++) {
+          for (let j = i + 1; j < nodes.length; j++) {
+            const d = Math.hypot(nodes[i].x - nodes[j].x, nodes[i].y - nodes[j].y, nodes[i].z - nodes[j].z);
+            if (d >= edgeDistMin && d <= edgeDistMax) {
+              edges.push([i, j]);
+              adj[i].push(j);
+              adj[j].push(i);
+            }
+          }
+        }
+        const faces = [];
+        if (makeFaces && nodes.length <= 42) {
+          const seen = new Set();
+          for (let i = 0; i < nodes.length; i++) {
+            for (const j of adj[i]) {
+              if (j <= i) continue;
+              for (const k of adj[j]) {
+                if (k <= j) continue;
+                if (adj[i].includes(k)) {
+                  const key = `${i}-${j}-${k}`;
+                  if (!seen.has(key)) {
+                    seen.add(key);
+                    faces.push([i, j, k]);
+                  }
+                }
+              }
+            }
+          }
+        }
+        return { edges, faces, adj };
+      }
+
+      function rebuildCustomTopology(nodes) {
+        // Connect each node to its 3-4 nearest neighbors within crystalline bond radius
+        const edgeSet = new Set();
+        const edges = [];
+        const adj = Array.from({ length: nodes.length }, () => []);
+        for (let i = 0; i < nodes.length; i++) {
+          const dists = [];
+          for (let j = 0; j < nodes.length; j++) {
+            if (i === j) continue;
+            const d = Math.hypot(nodes[i].x - nodes[j].x, nodes[i].y - nodes[j].y, nodes[i].z - nodes[j].z);
+            dists.push({ j, d });
+          }
+          dists.sort((a, b) => a.d - b.d);
+          const maxK = Math.min(4, dists.length);
+          for (let k = 0; k < maxK; k++) {
+            if (dists[k].d > 1.38 && k >= 2) continue;
+            const a = Math.min(i, dists[k].j);
+            const b = Math.max(i, dists[k].j);
+            const key = `${a}-${b}`;
+            if (!edgeSet.has(key)) {
+              edgeSet.add(key);
+              edges.push([a, b]);
+              adj[a].push(b);
+              adj[b].push(a);
+            }
+          }
+        }
+        const faces = [];
+        if (nodes.length <= 40) {
+          const seen = new Set();
+          for (let i = 0; i < nodes.length; i++) {
+            for (const j of adj[i]) {
+              if (j <= i) continue;
+              for (const k of adj[j]) {
+                if (k <= j) continue;
+                if (adj[i].includes(k)) {
+                  const key = `${i}-${j}-${k}`;
+                  if (!seen.has(key)) {
+                    seen.add(key);
+                    faces.push([i, j, k]);
+                  }
+                }
+              }
+            }
+          }
+        }
+        return { nodes, edges, faces, adj };
+      }
+
+      function makeNode(id, x, y, z, ratio, ratioLabel) {
+        return {
+          id, x, y, z, ratio, ratioLabel,
+          energy: 0, pulse: 0,
+          lastStrikes: {} // per-listener strike cooldown
+        };
+      }
+
+      const CUSTOM_STORAGE_KEY = 'timespace_custom_crystal_v1';
+
+      function loadSavedCustomNodes() {
+        try {
+          const raw = localStorage.getItem(CUSTOM_STORAGE_KEY);
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            if (Array.isArray(parsed) && parsed.length > 0) {
+              return parsed.map((n, idx) => makeNode(idx, n.x, n.y, n.z, n.ratio, n.ratioLabel));
+            }
+          }
+        } catch (_) {}
+        // Default sculptural seed: 9-node luminous bipyramid crystal
+        const seed = [
+          { x: 0, y: 0, z: 0, r: 1, lbl: '1:1' },
+          { x: 0.78, y: 0, z: 0, r: 3 / 2, lbl: '3:2' },
+          { x: -0.78, y: 0, z: 0, r: 4 / 3, lbl: '4:3' },
+          { x: 0, y: 0.78, z: 0, r: 5 / 4, lbl: '5:4' },
+          { x: 0, y: -0.78, z: 0, r: 6 / 5, lbl: '6:5' },
+          { x: 0, y: 0, z: 0.85, r: 2 / 1, lbl: '2:1' },
+          { x: 0, y: 0, z: -0.85, r: 1 / 2, lbl: '1:2' },
+          { x: 0.45, y: 0.45, z: 0.42, r: 15 / 8, lbl: '15:8' },
+          { x: -0.45, y: -0.45, z: -0.42, r: 3 / 4, lbl: '3:4' }
+        ];
+        return seed.map((n, idx) => makeNode(idx, n.x, n.y, n.z, n.r, n.lbl));
+      }
+
+      function saveCustomNodes(nodes) {
+        try {
+          const data = nodes.map(n => ({ x: n.x, y: n.y, z: n.z, ratio: n.ratio, ratioLabel: n.ratioLabel }));
+          localStorage.setItem(CUSTOM_STORAGE_KEY, JSON.stringify(data));
+        } catch (_) {}
+      }
+
+      let customNodesStore = loadSavedCustomNodes();
+
+      const CRYSTALS = {
+        octahedron: {
+          name: 'Octahedral Quartz',
+          subtitle: '19-node 5-limit Just Intonation lattice · pure harmonic ratios',
+          build() {
+            const s = 0.56;
+            const raw = [
+              { x: 0, y: 0, z: 0, r: 1, lbl: '1:1' },
+              { x: 0.96, y: 0, z: 0, r: 3 / 2, lbl: '3:2' },
+              { x: -0.96, y: 0, z: 0, r: 4 / 3, lbl: '4:3' },
+              { x: 0, y: 0.96, z: 0, r: 5 / 4, lbl: '5:4' },
+              { x: 0, y: -0.96, z: 0, r: 6 / 5, lbl: '6:5' },
+              { x: 0, y: 0, z: 0.96, r: 2 / 1, lbl: '2:1' },
+              { x: 0, y: 0, z: -0.96, r: 1 / 2, lbl: '1:2' },
+              { x: s, y: s, z: 0, r: 15 / 8, lbl: '15:8' },
+              { x: s, y: -s, z: 0, r: 9 / 5, lbl: '9:5' },
+              { x: -s, y: s, z: 0, r: 5 / 3, lbl: '5:3' },
+              { x: -s, y: -s, z: 0, r: 8 / 5, lbl: '8:5' },
+              { x: s, y: 0, z: s, r: 3 / 1, lbl: '3:1' },
+              { x: -s, y: 0, z: s, r: 8 / 3, lbl: '8:3' },
+              { x: 0, y: s, z: s, r: 5 / 2, lbl: '5:2' },
+              { x: 0, y: -s, z: s, r: 12 / 5, lbl: '12:5' },
+              { x: s, y: 0, z: -s, r: 3 / 4, lbl: '3:4' },
+              { x: -s, y: 0, z: -s, r: 2 / 3, lbl: '2:3' },
+              { x: 0, y: s, z: -s, r: 5 / 8, lbl: '5:8' },
+              { x: 0, y: -s, z: -s, r: 3 / 5, lbl: '3:5' }
+            ];
+            const nodes = raw.map((n, id) => makeNode(id, n.x, n.y, n.z, n.r, n.lbl));
+            const { edges, faces, adj } = buildEdgesAndFaces(nodes, 0.55, 0.85, true);
+            return { nodes, edges, faces, adj };
+          }
+        },
+
+        dodecahedron: {
+          name: 'Dodecahedral Tonnetz',
+          subtitle: '21-node golden-ratio symmetry · Neo-Riemannian chord planes',
+          build() {
+            const phi = (1 + Math.sqrt(5)) / 2;
+            const invPhi = 1 / phi;
+            const verts = [];
+            for (const sx of [-1, 1]) {
+              for (const sy of [-1, 1]) {
+                for (const sz of [-1, 1]) verts.push([sx, sy, sz]);
+              }
+            }
+            for (const s1 of [-1, 1]) {
+              for (const s2 of [-1, 1]) {
+                verts.push([0, s1 * invPhi, s2 * phi]);
+                verts.push([s1 * invPhi, s2 * phi, 0]);
+                verts.push([s1 * phi, 0, s2 * invPhi]);
+              }
+            }
+            const scale = 0.95 / Math.sqrt(3);
+            const nodes = [makeNode(0, 0, 0, 0, 1, '1:1')];
+            verts.forEach((v, idx) => {
+              const x = v[0] * scale, y = v[1] * scale, z = v[2] * scale;
+              const tuned = autoTuneFromPosition(x, y, z);
+              nodes.push(makeNode(idx + 1, x, y, z, tuned.r, tuned.lbl));
+            });
+            const outer = buildEdgesAndFaces(nodes.slice(1), 0.60, 0.76, false);
+            const edges = outer.edges.map(([a, b]) => [a + 1, b + 1]);
+            [1, 4, 6, 7].forEach(idx => edges.push([0, idx]));
+            const adj = Array.from({ length: nodes.length }, () => []);
+            edges.forEach(([a, b]) => { adj[a].push(b); adj[b].push(a); });
+            return { nodes, edges, faces: [], adj };
+          }
+        },
+
+        cube: {
+          name: 'Cubic Fugue',
+          subtitle: '27-node palindromic 3×3×3 matrix · inversional mirror symmetry',
+          build() {
+            const nodes = [];
+            const coords = [-0.72, 0, 0.72];
+            let id = 0;
+            for (let ix = -1; ix <= 1; ix++) {
+              for (let iy = -1; iy <= 1; iy++) {
+                for (let iz = -1; iz <= 1; iz++) {
+                  let num = 1, den = 1;
+                  if (ix === 1) { num *= 3; den *= 2; }
+                  if (ix === -1) { num *= 2; den *= 3; }
+                  if (iy === 1) { num *= 5; den *= 4; }
+                  if (iy === -1) { num *= 4; den *= 5; }
+                  if (iz === 1) { num *= 2; }
+                  if (iz === -1) { den *= 2; }
+                  nodes.push(makeNode(id++, coords[ix + 1], coords[iy + 1], coords[iz + 1], num / den, simplifyRatio(num, den)));
+                }
+              }
+            }
+            const { edges, adj } = buildEdgesAndFaces(nodes, 0.68, 0.76, false);
+            return { nodes, edges, faces: [], adj };
+          }
+        },
+
+        icosahedron: {
+          name: 'Spectral Bell',
+          subtitle: '13-node icosahedral harmonic series · walk inside a single tone',
+          build() {
+            const phi = (1 + Math.sqrt(5)) / 2;
+            const norm = 0.94 / Math.hypot(1, phi);
+            const rawVerts = [
+              [0, 1, phi], [0, -1, phi], [0, 1, -phi], [0, -1, -phi],
+              [1, phi, 0], [-1, phi, 0], [1, -phi, 0], [-1, -phi, 0],
+              [phi, 0, 1], [-phi, 0, 1], [phi, 0, -1], [-phi, 0, -1]
+            ].map(([x, y, z]) => ({ x: x * norm, y: y * norm, z: z * norm }));
+            rawVerts.sort((a, b) => a.z - b.z);
+            const partials = [
+              { r: 1 / 2, lbl: '1:2' }, { r: 3 / 4, lbl: '3:4' }, { r: 1 / 1, lbl: '1:1' },
+              { r: 5 / 4, lbl: '5:4' }, { r: 3 / 2, lbl: '3:2' }, { r: 7 / 4, lbl: '7:4' },
+              { r: 2 / 1, lbl: '2:1' }, { r: 9 / 4, lbl: '9:4' }, { r: 5 / 2, lbl: '5:2' },
+              { r: 11 / 4, lbl: '11:4' }, { r: 3 / 1, lbl: '3:1' }, { r: 13 / 4, lbl: '13:4' }
+            ];
+            const nodes = [makeNode(0, 0, 0, 0, 1, '1:1')];
+            rawVerts.forEach((v, i) => nodes.push(makeNode(i + 1, v.x, v.y, v.z, partials[i].r, partials[i].lbl)));
+            const { edges, faces, adj } = buildEdgesAndFaces(nodes, 0.90, 1.06, true);
+            return { nodes, edges, faces, adj };
+          }
+        },
+
+        custom: {
+          name: 'Custom Crystal',
+          subtitle: 'Your sculpted time/space harmonic lattice',
+          build() {
+            const nodes = customNodesStore.map((n, i) => makeNode(i, n.x, n.y, n.z, n.ratio, n.ratioLabel));
+            return rebuildCustomTopology(nodes);
+          }
+        }
+      };
+
+      // =========================================================================
+      // 3. MULTI-LISTENER & APPLICATION STATE
+      // =========================================================================
+      const LISTENER_TEMPLATES = [
+        {
+          slot: 0,
+          id: 'A',
+          name: 'Listener A',
+          voiceLabel: 'Glass Celesta',
+          timbre: 'glass',
+          defaultPath: 'helix',
+          defaultSpeed: 1.0,
+          defaultSlice: 24,
+          defaultAperture: 0.66,
+          defaultOctave: 0,
+          phaseOffset: 0
+        },
+        {
+          slot: 1,
+          id: 'B',
+          name: 'Listener B',
+          voiceLabel: 'Harmonic Air',
+          timbre: 'air',
+          defaultPath: 'pendulum',
+          defaultSpeed: -0.75,
+          defaultSlice: 112,
+          defaultAperture: 0.62,
+          defaultOctave: 1,
+          phaseOffset: 2.1
+        },
+        {
+          slot: 2,
+          id: 'C',
+          name: 'Listener C',
+          voiceLabel: 'Deep Resonance',
+          timbre: 'deep',
+          defaultPath: 'lissajous',
+          defaultSpeed: 0.55,
+          defaultSlice: 68,
+          defaultAperture: 0.72,
+          defaultOctave: -1,
+          phaseOffset: 4.2
+        }
+      ];
+
+      function createListener(slotIndex) {
+        const tpl = LISTENER_TEMPLATES[slotIndex];
+        return {
+          slot: tpl.slot,
+          id: tpl.id,
+          name: tpl.name,
+          voiceLabel: tpl.voiceLabel,
+          timbre: tpl.timbre,
+          pathMode: tpl.defaultPath,
+          speed: tpl.defaultSpeed,
+          lastNonZeroSpeed: tpl.defaultSpeed || 1.0,
+          sliceAngleDeg: tpl.defaultSlice,
+          aperture: tpl.defaultAperture,
+          octaveShift: tpl.defaultOctave,
+          muted: false,
+          phase: tpl.phaseOffset,
+          readHead: { x: 0, y: 0, z: 0 },
+          manualPos: { x: (slotIndex - 0.5) * 0.4, y: 0.15, z: 0 },
+          drift: { fromIdx: 0, toIdx: 1, t: 0 },
+          trail3D: [],
+          activeNodes: []
+        };
+      }
+
+      const state = {
+        crystalKey: 'octahedron',
+        crystal: null,
+        isPlaying: false,
+        shimmer: 0.55,
+        rootHz: 261.63,
+        rootName: 'C',
+        volume: 0.72,
+        stereoSplit: true,
+        // Multi-listener roster (start with Listener A; user can add B and C!)
+        listeners: [createListener(0)],
+        focusedListenerId: 'A',
+        convergences: [],
+        // Sculptor state
+        sculptMode: false,
+        sculptSymmetry: 'mirror',
+        sculptZ: 0.0,
+        sculptAutoTune: true,
+        selectedNodeId: -1,
+        // Camera
+        camYaw: 0.55,
+        camPitch: 0.36,
+        camZoom: 1.0,
+        autoRotate: true,
+        hoveredNodeId: -1,
+        // Visuals
+        ribbonNotes: [],
+        ripples: [],
+        simTime: 0
+      };
+
+      function getFocusedListener() {
+        return state.listeners.find(l => l.id === state.focusedListenerId) || state.listeners[0];
+      }
+
+      function loadCrystal(key) {
+        state.crystalKey = key;
+        state.crystal = CRYSTALS[key].build();
+        state.selectedNodeId = -1;
+        for (const l of state.listeners) {
+          l.drift = { fromIdx: 0, toIdx: Math.min(1, Math.max(0, state.crystal.nodes.length - 1)), t: 0 };
+          l.trail3D = [];
+          l.activeNodes = [];
+        }
+        updateCrystalHeaderSubtitle();
+        updateTabStyles();
+        updateSculptInspector();
+        if (audio.ready) audio.rebuildLatticePad();
+      }
+
+      function updateCrystalHeaderSubtitle() {
+        const count = state.crystal ? state.crystal.nodes.length : 0;
+        const sub = state.crystalKey === 'custom'
+          ? `${count}-facet custom crystal · click viewport in Sculpt Mode to grow`
+          : CRYSTALS[state.crystalKey].subtitle;
+        document.getElementById('crystal-subtitle').textContent = sub;
+        document.getElementById('sculpt-node-count').textContent = `${count} facets`;
+      }
+
+      function ensureCustomModeForEdit() {
+        if (state.crystalKey !== 'custom') {
+          customNodesStore = state.crystal.nodes.map((n, i) => makeNode(i, n.x, n.y, n.z, n.ratio, n.ratioLabel));
+          saveCustomNodes(customNodesStore);
+          state.crystalKey = 'custom';
+          state.crystal = rebuildCustomTopology(customNodesStore);
+          updateTabStyles();
+        }
+      }
+
+      // =========================================================================
+      // 4. WEB AUDIO ENGINE (Multi-Listener Stereo + Crystalline Reverb + Timbres)
+      // =========================================================================
+      const audio = {
+        ctx: null,
+        master: null,
+        compressor: null,
+        dryGain: null,
+        wetGain: null,
+        convolver: null,
+        analyser: null,
+        padVoices: [],
+        ready: false,
+        waveData: null,
+        freqData: null,
+
+        init() {
+          if (this.ready) {
+            if (this.ctx.state === 'suspended') this.ctx.resume();
+            return;
+          }
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          this.ctx = new AudioCtx();
+
+          this.compressor = this.ctx.createDynamicsCompressor();
+          this.compressor.threshold.value = -15;
+          this.compressor.knee.value = 22;
+          this.compressor.ratio.value = 4.5;
+          this.compressor.attack.value = 0.008;
+          this.compressor.release.value = 0.22;
+
+          this.master = this.ctx.createGain();
+          this.master.gain.value = 0.0001;
+
+          this.dryGain = this.ctx.createGain();
+          this.dryGain.gain.value = 0.65;
+
+          this.wetGain = this.ctx.createGain();
+          this.wetGain.gain.value = 0.55;
+
+          this.convolver = this.ctx.createConvolver();
+          this.convolver.buffer = this.createImpulseResponse(3.5, 2.5);
+
+          const reverbFilter = this.ctx.createBiquadFilter();
+          reverbFilter.type = 'lowpass';
+          reverbFilter.frequency.value = 4200;
+
+          this.analyser = this.ctx.createAnalyser();
+          this.analyser.fftSize = 512;
+          this.analyser.smoothingTimeConstant = 0.82;
+          this.waveData = new Uint8Array(this.analyser.fftSize);
+          this.freqData = new Uint8Array(this.analyser.frequencyBinCount);
+
+          this.dryGain.connect(this.compressor);
+          this.wetGain.connect(reverbFilter);
+          reverbFilter.connect(this.convolver);
+          this.convolver.connect(this.compressor);
+
+          this.compressor.connect(this.master);
+          this.master.connect(this.analyser);
+          this.analyser.connect(this.ctx.destination);
+
+          this.ready = true;
+          this.rebuildLatticePad();
+          this.updateMasterGain();
+        },
+
+        createImpulseResponse(durationSec, decay) {
+          const rate = this.ctx.sampleRate;
+          const length = Math.floor(rate * durationSec);
+          const impulse = this.ctx.createBuffer(2, length, rate);
+          for (let ch = 0; ch < 2; ch++) {
+            const data = impulse.getChannelData(ch);
+            for (let i = 0; i < length; i++) {
+              const t = i / length;
+              const env = Math.pow(1 - t, decay) * (1 - Math.exp(-i / (rate * 0.015)));
+              data[i] = (Math.random() * 2 - 1) * env;
+            }
+          }
+          return impulse;
+        },
+
+        rebuildLatticePad() {
+          if (!this.ready) return;
+          const now = this.ctx.currentTime;
+          for (const v of this.padVoices) {
+            try {
+              v.gain.gain.setTargetAtTime(0.0001, now, 0.08);
+              v.osc1.stop(now + 0.45);
+              v.osc2.stop(now + 0.45);
+            } catch (_) {}
+          }
+          this.padVoices = [];
+
+          // 12 polyphonic harmonic voices shared cleanly across all active listeners
+          for (let i = 0; i < 12; i++) {
+            const osc1 = this.ctx.createOscillator();
+            const osc2 = this.ctx.createOscillator();
+            osc1.type = 'sine';
+            osc2.type = 'triangle';
+
+            const subGain2 = this.ctx.createGain();
+            subGain2.gain.value = 0.14;
+
+            const filter = this.ctx.createBiquadFilter();
+            filter.type = 'lowpass';
+            filter.frequency.value = 1800;
+
+            const gain = this.ctx.createGain();
+            gain.gain.value = 0.0001;
+
+            const panner = this.ctx.createStereoPanner();
+            panner.pan.value = 0;
+
+            osc1.connect(filter);
+            osc2.connect(subGain2);
+            subGain2.connect(filter);
+            filter.connect(gain);
+            gain.connect(panner);
+            panner.connect(this.dryGain);
+            panner.connect(this.wetGain);
+
+            osc1.frequency.value = state.rootHz;
+            osc2.frequency.value = state.rootHz * 2;
+            osc1.start(now);
+            osc2.start(now);
+            this.padVoices.push({ osc1, osc2, subGain2, filter, gain, panner });
+          }
+        },
+
+        updateMasterGain() {
+          if (!this.ready) return;
+          const now = this.ctx.currentTime;
+          const target = state.isPlaying ? Math.max(0.0001, state.volume * 0.72) : Math.max(0.0001, state.volume * 0.58);
+          this.master.gain.setTargetAtTime(target, now, 0.08);
+          this.wetGain.gain.setTargetAtTime(0.28 + state.shimmer * 0.58, now, 0.08);
+        },
+
+        listenerPan(listener, nodeX) {
+          const count = state.listeners.length;
+          if (!state.stereoSplit || count <= 1 || !listener) {
+            return Math.max(-0.85, Math.min(0.85, nodeX * 0.72));
+          }
+          const baseBias = count === 2
+            ? (listener.slot === 0 ? -0.52 : 0.52)
+            : (listener.slot === 0 ? -0.62 : listener.slot === 1 ? 0.62 : 0.0);
+          return Math.max(-0.92, Math.min(0.92, baseBias + nodeX * 0.28));
+        },
+
+        updatePadFromListeners() {
+          if (!this.ready) return;
+          const now = this.ctx.currentTime;
+          const activeVoices = [];
+
+          if (state.isPlaying) {
+            const unmutedCount = Math.max(1, state.listeners.filter(l => !l.muted).length);
+            const normScale = 1 / Math.sqrt(unmutedCount);
+            const perListenerCap = Math.floor(12 / unmutedCount);
+
+            for (const l of state.listeners) {
+              if (l.muted) continue;
+              const slice = l.activeNodes.slice(0, perListenerCap);
+              for (const item of slice) {
+                activeVoices.push({
+                  node: item.node,
+                  weight: item.weight * normScale,
+                  listener: l
+                });
+              }
+            }
+          }
+
+          for (let i = 0; i < this.padVoices.length; i++) {
+            const v = this.padVoices[i];
+            const entry = activeVoices[i];
+            if (entry) {
+              const octMul = Math.pow(2, entry.listener.octaveShift);
+              const freq = Math.min(2600, Math.max(55, state.rootHz * entry.node.ratio * octMul));
+              const targetGain = Math.pow(entry.weight, 1.35) * 0.075;
+              const timb = entry.listener.timbre;
+
+              v.osc1.frequency.setTargetAtTime(freq, now, 0.09);
+              v.osc2.frequency.setTargetAtTime(
+                freq * (timb === 'air' ? 2.0 : timb === 'deep' ? 0.5 : (entry.node.z >= 0 ? 2 : 1.5)),
+                now, 0.09
+              );
+              v.subGain2.gain.setTargetAtTime(
+                (timb === 'deep' ? 0.18 : 0.06) + state.shimmer * 0.18,
+                now, 0.1
+              );
+              const cutoff = timb === 'deep' ? 950 : timb === 'air' ? 2400 : 1600;
+              v.filter.frequency.setTargetAtTime(cutoff + (entry.node.z + 1) * 700 + state.shimmer * 1500, now, 0.1);
+              v.gain.gain.setTargetAtTime(targetGain, now, 0.14);
+              v.panner.pan.setTargetAtTime(this.listenerPan(entry.listener, entry.node.x), now, 0.12);
+            } else {
+              v.gain.gain.setTargetAtTime(0.0001, now, 0.16);
+            }
+          }
+        },
+
+        strikeNode(node, intensity = 0.75, listener = null) {
+          if (!this.ready) this.init();
+          if (this.ctx.state === 'suspended') this.ctx.resume();
+
+          const now = this.ctx.currentTime;
+          const octMul = listener ? Math.pow(2, listener.octaveShift) : 1;
+          const freq = Math.min(3000, Math.max(55, state.rootHz * node.ratio * octMul));
+          const depthNorm = (node.z + 1) * 0.5;
+          const timbre = listener ? listener.timbre : 'glass';
+
+          const carrier = this.ctx.createOscillator();
+          const mod = this.ctx.createOscillator();
+          const modGain = this.ctx.createGain();
+          const env = this.ctx.createGain();
+          const filter = this.ctx.createBiquadFilter();
+          const panner = this.ctx.createStereoPanner();
+
+          carrier.type = timbre === 'air' ? 'triangle' : 'sine';
+          carrier.frequency.setValueAtTime(freq, now);
+
+          let fmRatio = depthNorm > 0.55 ? 3.0 : 2.0;
+          let attack = 0.012 + (1 - depthNorm) * 0.03;
+          let release = 1.4 + (1 - depthNorm) * 1.5 + state.shimmer * 0.7;
+          let modDepthMul = 0.14 + state.shimmer * 0.85;
+          filter.type = 'lowpass';
+          filter.frequency.value = 5200;
+
+          if (timbre === 'air') {
+            fmRatio = 2.0;
+            attack = 0.045;
+            release = 2.2 + state.shimmer * 0.9;
+            modDepthMul = 0.08 + state.shimmer * 0.35;
+            filter.frequency.value = 3400;
+          } else if (timbre === 'deep') {
+            fmRatio = 1.5;
+            attack = 0.018;
+            release = 1.9 + state.shimmer * 0.6;
+            modDepthMul = 0.22 + state.shimmer * 0.4;
+            filter.frequency.value = 1800;
+          }
+
+          mod.type = 'sine';
+          mod.frequency.setValueAtTime(freq * fmRatio, now);
+          modGain.gain.setValueAtTime(freq * modDepthMul * (0.4 + depthNorm * 0.7), now);
+          modGain.gain.exponentialRampToValueAtTime(0.01, now + 0.35 + depthNorm * 0.4);
+
+          const activeCount = Math.max(1, state.listeners.filter(l => !l.muted).length);
+          const headroom = listener ? (1 / Math.sqrt(activeCount)) : 1.0;
+          const peak = Math.min(0.22, (0.08 + intensity * 0.12) * headroom);
+
+          env.gain.setValueAtTime(0.0001, now);
+          env.gain.linearRampToValueAtTime(peak, now + attack);
+          env.gain.exponentialRampToValueAtTime(0.0001, now + attack + release);
+
+          panner.pan.setValueAtTime(this.listenerPan(listener, node.x), now);
+
+          mod.connect(modGain);
+          modGain.connect(carrier.frequency);
+          carrier.connect(filter);
+          filter.connect(env);
+          env.connect(panner);
+          panner.connect(this.dryGain);
+          panner.connect(this.wetGain);
+
+          carrier.start(now);
+          mod.start(now);
+          carrier.stop(now + attack + release + 0.06);
+          mod.stop(now + attack + release + 0.06);
+
+          node.pulse = 1.0;
+          const slot = listener ? listener.slot : 0;
+          state.ripples.push({ nodeId: node.id, born: state.simTime, strength: intensity, slot });
+          state.ribbonNotes.push({
+            born: state.simTime,
+            ratio: node.ratio * octMul,
+            label: ratioToNoteName(node.ratio * octMul, state.rootHz),
+            intensity,
+            slot
+          });
+        }
+      };
+
+      // =========================================================================
+      // 5. TRAJECTORY MATH
+      // =========================================================================
+      function rotateBySliceAngle(p, angleRad) {
+        const ca = Math.cos(angleRad), sa = Math.sin(angleRad);
+        const x1 = p.x * ca - p.z * sa;
+        const z1 = p.x * sa + p.z * ca;
+        const tilt = angleRad * 0.5;
+        const ct = Math.cos(tilt), st = Math.sin(tilt);
+        return { x: x1, y: p.y * ct - z1 * st, z: p.y * st + z1 * ct };
+      }
+
+      function computeListenerPoint(listener, phaseOverride = null) {
+        const phase = phaseOverride !== null ? phaseOverride : listener.phase;
+        const mode = listener.pathMode;
+        const angleRad = (listener.sliceAngleDeg * Math.PI) / 180;
+        let base;
+        if (mode === 'helix') {
+          base = {
+            x: 0.78 * Math.cos(phase),
+            y: 0.68 * Math.sin(phase),
+            z: 0.62 * Math.sin(phase * 0.37)
+          };
+        } else if (mode === 'pendulum') {
+          const s = Math.sin(phase * 0.65);
+          base = {
+            x: 0.88 * s,
+            y: 0.52 * Math.sin(phase * 1.3) * 0.65,
+            z: 0.55 * s
+          };
+        } else if (mode === 'lissajous') {
+          base = {
+            x: 0.84 * Math.sin(phase * 0.85),
+            y: 0.82 * Math.sin(phase * 1.275 + 0.9),
+            z: 0.76 * Math.sin(phase * 0.53 + 1.8)
+          };
+        } else if (mode === 'drift') {
+          const nodes = state.crystal.nodes;
+          const a = nodes[listener.drift.fromIdx] || nodes[0] || { x: 0, y: 0, z: 0 };
+          const b = nodes[listener.drift.toIdx] || nodes[0] || { x: 0, y: 0, z: 0 };
+          const u = listener.drift.t;
+          const ease = u * u * (3 - 2 * u);
+          return {
+            x: a.x + (b.x - a.x) * ease,
+            y: a.y + (b.y - a.y) * ease,
+            z: a.z + (b.z - a.z) * ease
+          };
+        } else {
+          return { ...listener.manualPos };
+        }
+        return rotateBySliceAngle(base, angleRad);
+      }
+
+      // =========================================================================
+      // 6. 3D PROJECTION, UNPROJECTION (FOR SCULPTING), & RENDERING
+      // =========================================================================
+      const crystalCanvas = document.getElementById('crystal-canvas');
+      const timelineCanvas = document.getElementById('timeline-canvas');
+      const waveCanvas = document.getElementById('wave-canvas');
+      const spectrumCanvas = document.getElementById('spectrum-canvas');
+
+      const cCtx = crystalCanvas.getContext('2d');
+      const tCtx = timelineCanvas.getContext('2d');
+      const wCtx = waveCanvas.getContext('2d');
+      const sCtx = spectrumCanvas.getContext('2d');
+
+      function resizeCanvas(canvas) {
+        const rect = canvas.getBoundingClientRect();
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        const w = Math.max(1, Math.floor(rect.width * dpr));
+        const h = Math.max(1, Math.floor(rect.height * dpr));
+        if (canvas.width !== w || canvas.height !== h) {
+          canvas.width = w;
+          canvas.height = h;
+        }
+        return { w: rect.width, h: rect.height, dpr };
+      }
+
+      function project3D(p, w, h) {
+        const cy = Math.cos(state.camYaw), sy = Math.sin(state.camYaw);
+        const cp = Math.cos(state.camPitch), sp = Math.sin(state.camPitch);
+        const x1 = p.x * cy - p.z * sy;
+        const z1 = p.x * sy + p.z * cy;
+        const y2 = p.y * cp - z1 * sp;
+        const z2 = p.y * sp + z1 * cp;
+        const fov = 3.4;
+        const dist = fov + z2;
+        const scale = (Math.min(w, h) * 0.37 * state.camZoom * fov) / Math.max(0.6, dist);
+        return {
+          sx: w * 0.5 + x1 * scale,
+          sy: h * 0.5 - y2 * scale,
+          depth: z2,
+          scale: scale / Math.min(w, h)
+        };
+      }
+
+      // Inverse-projects a 2D canvas click onto the horizontal crystal plane z = targetZ
+      function unprojectToDepthPlane(mx, my, w, h, targetZ) {
+        // Solve via exact ray-plane intersection in crystal space
+        const cy = Math.cos(state.camYaw), sy = Math.sin(state.camYaw);
+        const cp = Math.cos(state.camPitch), sp = Math.sin(state.camPitch);
+        const fov = 3.4;
+        const baseScale = Math.min(w, h) * 0.37 * state.camZoom * fov;
+        const u = (mx - w * 0.5) / baseScale;
+        const v = -(my - h * 0.5) / baseScale;
+
+        // Ray in camera space: C = (0, 0, -fov), D = (u, v, 1)
+        // Transform camera space back to world space: inverse pitch then inverse yaw
+        function camToWorld(cx, cyVal, cz) {
+          const y1 = cyVal * cp + cz * sp;
+          const z1 = -cyVal * sp + cz * cp;
+          const x0 = cx * cy + z1 * sy;
+          const z0 = -cx * sy + z1 * cy;
+          return { x: x0, y: y1, z: z0 };
+        }
+        const orig = camToWorld(0, 0, -fov);
+        const dir = camToWorld(u, v, 1);
+
+        if (Math.abs(dir.z) < 0.22) {
+          // Looking edge-on at the z-plane: project onto camera-facing plane through center
+          const p = camToWorld(u * fov, v * fov, 0);
+          return {
+            x: Math.max(-0.98, Math.min(0.98, p.x)),
+            y: Math.max(-0.98, Math.min(0.98, p.y)),
+            z: Math.max(-0.98, Math.min(0.98, p.z))
+          };
+        }
+        const t = (targetZ - orig.z) / dir.z;
+        if (t <= 0.2 || t > fov * 3) {
+          const p = camToWorld(u * fov, v * fov, 0);
+          return {
+            x: Math.max(-0.98, Math.min(0.98, p.x)),
+            y: Math.max(-0.98, Math.min(0.98, p.y)),
+            z: targetZ
+          };
+        }
+        const wx = orig.x + dir.x * t;
+        const wy = orig.y + dir.y * t;
+        return {
+          x: Math.max(-0.98, Math.min(0.98, wx)),
+          y: Math.max(-0.98, Math.min(0.98, wy)),
+          z: targetZ
+        };
+      }
+
+      function nodeColorForBranch(yVal) {
+        if (yVal > 0.25) return palette.c3;
+        if (yVal < -0.25) return palette.c2;
+        return palette.c1;
+      }
+
+      let projectedNodesCache = [];
+
+      function drawCrystal() {
+        const { w, h, dpr } = resizeCanvas(crystalCanvas);
+        cCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        cCtx.clearRect(0, 0, w, h);
+
+        // Subtle optical radial depth
+        const bgGrad = cCtx.createRadialGradient(w * 0.5, h * 0.5, 10, w * 0.5, h * 0.5, Math.max(w, h) * 0.65);
+        bgGrad.addColorStop(0, hexToRgba(palette.primary, palette.isLight ? 0.05 : 0.09));
+        bgGrad.addColorStop(1, 'rgba(0,0,0,0)');
+        cCtx.fillStyle = bgGrad;
+        cCtx.fillRect(0, 0, w, h);
+
+        // 1. Temporal axes
+        const axes = [
+          { from: { x: -1.16, y: 0, z: 0 }, to: { x: 1.16, y: 0, z: 0 }, label: 't₁', color: palette.c1 },
+          { from: { x: 0, y: -1.16, z: 0 }, to: { x: 0, y: 1.16, z: 0 }, label: 't₂', color: palette.c3 },
+          { from: { x: 0, y: 0, z: -1.16 }, to: { x: 0, y: 0, z: 1.16 }, label: 't₃', color: palette.c2 }
+        ];
+        cCtx.lineWidth = 1;
+        cCtx.font = '12px ui-monospace, SFMono-Regular, Menlo, monospace';
+        cCtx.textAlign = 'center';
+        cCtx.textBaseline = 'middle';
+
+        for (const ax of axes) {
+          const p0 = project3D(ax.from, w, h);
+          const p1 = project3D(ax.to, w, h);
+          cCtx.strokeStyle = hexToRgba(palette.muted, palette.isLight ? 0.28 : 0.22);
+          cCtx.setLineDash([3, 4]);
+          cCtx.beginPath();
+          cCtx.moveTo(p0.sx, p0.sy);
+          cCtx.lineTo(p1.sx, p1.sy);
+          cCtx.stroke();
+          cCtx.setLineDash([]);
+          cCtx.fillStyle = hexToRgba(ax.color, palette.isLight ? 0.85 : 0.78);
+          cCtx.fillText(ax.label, p1.sx, p1.sy - 8);
+        }
+
+        // 1b. Sculpt placement plane ring when Sculpt Mode is active
+        if (state.sculptMode) {
+          cCtx.beginPath();
+          const steps = 48;
+          for (let i = 0; i <= steps; i++) {
+            const ang = (i / steps) * Math.PI * 2;
+            const pr = project3D({ x: Math.cos(ang) * 0.96, y: Math.sin(ang) * 0.96, z: state.sculptZ }, w, h);
+            if (i === 0) cCtx.moveTo(pr.sx, pr.sy);
+            else cCtx.lineTo(pr.sx, pr.sy);
+          }
+          cCtx.strokeStyle = hexToRgba(palette.primary, palette.isLight ? 0.45 : 0.42);
+          cCtx.setLineDash([5, 4]);
+          cCtx.lineWidth = 1.2;
+          cCtx.stroke();
+          cCtx.setLineDash([]);
+        }
+
+        // Project crystal nodes
+        const nodes = state.crystal.nodes;
+        projectedNodesCache = nodes.map(n => ({ node: n, p: project3D(n, w, h) }));
+
+        // 2. Translucent crystal facets
+        if (state.crystal.faces.length > 0) {
+          const sortedFaces = state.crystal.faces.map(f => {
+            const a = projectedNodesCache[f[0]], b = projectedNodesCache[f[1]], c = projectedNodesCache[f[2]];
+            if (!a || !b || !c) return null;
+            return {
+              a, b, c,
+              avgDepth: (a.p.depth + b.p.depth + c.p.depth) / 3,
+              avgEnergy: (a.node.energy + b.node.energy + c.node.energy) / 3
+            };
+          }).filter(Boolean).sort((u, v) => v.avgDepth - u.avgDepth);
+
+          for (const face of sortedFaces) {
+            const alpha = (palette.isLight ? 0.035 : 0.045) + face.avgEnergy * (palette.isLight ? 0.14 : 0.17);
+            cCtx.fillStyle = hexToRgba(palette.primary, alpha);
+            cCtx.beginPath();
+            cCtx.moveTo(face.a.p.sx, face.a.p.sy);
+            cCtx.lineTo(face.b.p.sx, face.b.p.sy);
+            cCtx.lineTo(face.c.p.sx, face.c.p.sy);
+            cCtx.closePath();
+            cCtx.fill();
+          }
+        }
+
+        // 3. Orbital slice preview rings for each listener
+        for (const l of state.listeners) {
+          if (l.muted || l.pathMode === 'drift' || l.pathMode === 'manual') continue;
+          const col = listenerColor(l.slot);
+          const isFocused = l.id === state.focusedListenerId;
+          cCtx.beginPath();
+          const steps = 84;
+          for (let i = 0; i <= steps; i++) {
+            const ph = (i / steps) * Math.PI * 2 * (l.pathMode === 'lissajous' ? 2 : 1);
+            const pt = computeListenerPoint(l, ph);
+            const pr = project3D(pt, w, h);
+            if (i === 0) cCtx.moveTo(pr.sx, pr.sy);
+            else cCtx.lineTo(pr.sx, pr.sy);
+          }
+          cCtx.strokeStyle = hexToRgba(col, isFocused ? (palette.isLight ? 0.36 : 0.32) : 0.16);
+          cCtx.lineWidth = isFocused ? 1.4 : 1.0;
+          cCtx.stroke();
+        }
+
+        // 4. Crystal lattice edges
+        for (const [i, j] of state.crystal.edges) {
+          const a = projectedNodesCache[i], b = projectedNodesCache[j];
+          if (!a || !b) continue;
+          const energy = Math.max(a.node.energy, b.node.energy);
+          const depthAlpha = Math.max(0.14, Math.min(0.65, 0.42 - (a.p.depth + b.p.depth) * 0.14));
+          cCtx.strokeStyle = energy > 0.15
+            ? hexToRgba(palette.primary, Math.min(0.9, depthAlpha + energy * 0.48))
+            : hexToRgba(palette.fg, depthAlpha * (palette.isLight ? 0.45 : 0.35));
+          cCtx.lineWidth = 0.9 + energy * 1.4;
+          cCtx.beginPath();
+          cCtx.moveTo(a.p.sx, a.p.sy);
+          cCtx.lineTo(b.p.sx, b.p.sy);
+          cCtx.stroke();
+        }
+
+        // 5. Multi-listener trails, beams, aperture spheres, and convergence bridges
+        const listenerProjections = [];
+        for (const l of state.listeners) {
+          const col = listenerColor(l.slot);
+          const headProj = project3D(l.readHead, w, h);
+          listenerProjections.push({ listener: l, col, headProj });
+          if (l.muted) continue;
+
+          // Trail filament
+          if (l.trail3D.length > 1) {
+            for (let i = 1; i < l.trail3D.length; i++) {
+              const p0 = project3D(l.trail3D[i - 1], w, h);
+              const p1 = project3D(l.trail3D[i], w, h);
+              const frac = i / l.trail3D.length;
+              cCtx.strokeStyle = hexToRgba(col, frac * 0.72);
+              cCtx.lineWidth = 1 + frac * 2.0;
+              cCtx.beginPath();
+              cCtx.moveTo(p0.sx, p0.sy);
+              cCtx.lineTo(p1.sx, p1.sy);
+              cCtx.stroke();
+            }
+          }
+
+          // Projection beams to active facets
+          for (const item of l.activeNodes) {
+            const np = projectedNodesCache[item.node.id]?.p;
+            if (!np) continue;
+            cCtx.strokeStyle = hexToRgba(col, item.weight * 0.78);
+            cCtx.lineWidth = 1 + item.weight * 1.9;
+            cCtx.beginPath();
+            cCtx.moveTo(headProj.sx, headProj.sy);
+            cCtx.lineTo(np.sx, np.sy);
+            cCtx.stroke();
+          }
+
+          // Aperture sphere
+          const aperturePx = l.aperture * Math.min(w, h) * 0.24 * state.camZoom;
+          const apGrad = cCtx.createRadialGradient(headProj.sx, headProj.sy, 2, headProj.sx, headProj.sy, aperturePx);
+          apGrad.addColorStop(0, hexToRgba(col, palette.isLight ? 0.18 : 0.22));
+          apGrad.addColorStop(0.7, hexToRgba(col, 0.04));
+          apGrad.addColorStop(1, 'rgba(0,0,0,0)');
+          cCtx.fillStyle = apGrad;
+          cCtx.beginPath();
+          cCtx.arc(headProj.sx, headProj.sy, aperturePx, 0, Math.PI * 2);
+          cCtx.fill();
+
+          if (l.id === state.focusedListenerId) {
+            cCtx.strokeStyle = hexToRgba(col, palette.isLight ? 0.5 : 0.42);
+            cCtx.lineWidth = 1;
+            cCtx.setLineDash([4, 4]);
+            cCtx.beginPath();
+            cCtx.arc(headProj.sx, headProj.sy, aperturePx * 0.74, 0, Math.PI * 2);
+            cCtx.stroke();
+            cCtx.setLineDash([]);
+          }
+        }
+
+        // 5b. Harmonic convergence arcs when two listeners share a crystal facet simultaneously
+        for (const conv of state.convergences) {
+          const pA = project3D(conv.lA.readHead, w, h);
+          const pB = project3D(conv.lB.readHead, w, h);
+          const pNode = projectedNodesCache[conv.nodeId]?.p;
+          if (!pNode) continue;
+          cCtx.strokeStyle = hexToRgba(palette.fg, palette.isLight ? 0.55 : 0.65);
+          cCtx.lineWidth = 1.6;
+          cCtx.beginPath();
+          cCtx.moveTo(pA.sx, pA.sy);
+          cCtx.quadraticCurveTo(pNode.sx, pNode.sy, pB.sx, pB.sy);
+          cCtx.stroke();
+        }
+
+        // 6. Strike ripples
+        state.ripples = state.ripples.filter(r => state.simTime - r.born < 1.05);
+        for (const rip of state.ripples) {
+          const age = (state.simTime - rip.born) / 1.05;
+          const item = projectedNodesCache[rip.nodeId];
+          if (!item) continue;
+          const col = listenerColor(rip.slot);
+          cCtx.strokeStyle = hexToRgba(col, (1 - age) * 0.75);
+          cCtx.lineWidth = 1.5 * (1 - age);
+          cCtx.beginPath();
+          cCtx.arc(item.p.sx, item.p.sy, 8 + age * 40, 0, Math.PI * 2);
+          cCtx.stroke();
+        }
+
+        // 7. Depth-sorted crystal nodes & listener read-heads
+        const drawList = projectedNodesCache.map(item => ({ type: 'node', depth: item.p.depth, item }));
+        for (const lp of listenerProjections) {
+          drawList.push({ type: 'head', depth: lp.headProj.depth, lp });
+        }
+        drawList.sort((a, b) => b.depth - a.depth);
+
+        for (const entry of drawList) {
+          if (entry.type === 'head') {
+            const { listener, col, headProj } = entry.lp;
+            const isFocused = listener.id === state.focusedListenerId;
+            const r = isFocused ? 6.2 : 5.0;
+            cCtx.fillStyle = listener.muted ? palette.muted : col;
+            cCtx.beginPath();
+            cCtx.arc(headProj.sx, headProj.sy, r, 0, Math.PI * 2);
+            cCtx.fill();
+            cCtx.strokeStyle = palette.bg;
+            cCtx.lineWidth = 1.8;
+            cCtx.stroke();
+
+            if (state.listeners.length > 1) {
+              cCtx.font = 'bold 12px ui-monospace, SFMono-Regular, Menlo, monospace';
+              cCtx.textAlign = 'center';
+              cCtx.textBaseline = 'bottom';
+              cCtx.fillStyle = listener.muted ? palette.muted : col;
+              cCtx.fillText(listener.id, headProj.sx, headProj.sy - r - 3);
+            }
+          } else {
+            const { node, p } = entry.item;
+            const col = nodeColorForBranch(node.y);
+            const isHovered = node.id === state.hoveredNodeId;
+            const isSelected = state.sculptMode && node.id === state.selectedNodeId;
+            const glow = Math.max(node.energy, node.pulse);
+            const r = (4.2 + glow * 4.8 + (isHovered || isSelected ? 2.4 : 0)) * (0.85 + p.scale * 0.45);
+
+            if (glow > 0.1 || isHovered || isSelected) {
+              const haloR = r * 2.6;
+              const g = cCtx.createRadialGradient(p.sx, p.sy, r * 0.3, p.sx, p.sy, haloR);
+              g.addColorStop(0, hexToRgba(col, 0.42 * Math.max(glow, 0.55)));
+              g.addColorStop(1, 'rgba(0,0,0,0)');
+              cCtx.fillStyle = g;
+              cCtx.beginPath();
+              cCtx.arc(p.sx, p.sy, haloR, 0, Math.PI * 2);
+              cCtx.fill();
+            }
+
+            const depthOpacity = Math.max(0.35, Math.min(1, 0.85 - p.depth * 0.25));
+            cCtx.fillStyle = glow > 0.15 || isHovered || isSelected
+              ? hexToRgba(col, 0.96)
+              : hexToRgba(col, depthOpacity * (palette.isLight ? 0.72 : 0.65));
+            cCtx.beginPath();
+            cCtx.arc(p.sx, p.sy, r, 0, Math.PI * 2);
+            cCtx.fill();
+
+            cCtx.strokeStyle = isSelected ? palette.fg : hexToRgba(palette.bg, 0.8);
+            cCtx.lineWidth = isSelected ? 2.2 : 1.2;
+            cCtx.stroke();
+
+            if (isSelected) {
+              cCtx.strokeStyle = palette.fg;
+              cCtx.lineWidth = 1.2;
+              cCtx.beginPath();
+              cCtx.arc(p.sx, p.sy, r + 5, 0, Math.PI * 2);
+              cCtx.stroke();
+            }
+
+            if (glow > 0.48 || isHovered || isSelected) {
+              const lbl = `${ratioToNoteName(node.ratio, state.rootHz)} · ${node.ratioLabel}`;
+              cCtx.font = '12px ui-monospace, SFMono-Regular, Menlo, monospace';
+              cCtx.textAlign = 'center';
+              cCtx.textBaseline = 'bottom';
+              cCtx.fillStyle = palette.fg;
+              cCtx.fillText(lbl, p.sx, p.sy - r - (isSelected ? 7 : 4));
+            }
+          }
+        }
+      }
+
+      function drawTimelineAndAudio() {
+        // 1. Linear Space/Time Unfolding Score Ribbon (color-coded by Listener!)
+        const { w: tw, h: th, dpr: tdpr } = resizeCanvas(timelineCanvas);
+        tCtx.setTransform(tdpr, 0, 0, tdpr, 0, 0);
+        tCtx.clearRect(0, 0, tw, th);
+
+        const windowSec = 8.0;
+        const nowX = tw - 20;
+
+        tCtx.strokeStyle = hexToRgba(palette.border, 0.65);
+        tCtx.lineWidth = 1;
+        for (let i = 1; i <= 3; i++) {
+          const y = (th / 4) * i;
+          tCtx.beginPath();
+          tCtx.moveTo(0, y);
+          tCtx.lineTo(tw, y);
+          tCtx.stroke();
+        }
+
+        tCtx.strokeStyle = hexToRgba(palette.primary, 0.7);
+        tCtx.lineWidth = 1.5;
+        tCtx.beginPath();
+        tCtx.moveTo(nowX, 0);
+        tCtx.lineTo(nowX, th);
+        tCtx.stroke();
+
+        state.ribbonNotes = state.ribbonNotes.filter(n => state.simTime - n.born < windowSec);
+        tCtx.font = '12px ui-monospace, SFMono-Regular, Menlo, monospace';
+        tCtx.textBaseline = 'middle';
+
+        for (const note of state.ribbonNotes) {
+          const age = state.simTime - note.born;
+          const x = nowX - (age / windowSec) * (nowX - 8);
+          const pitchNorm = (Math.log2(Math.max(0.2, note.ratio)) + 1.6) / 3.8;
+          const y = th - 12 - Math.max(0, Math.min(1, pitchNorm)) * (th - 24);
+          const fade = Math.max(0, 1 - age / windowSec);
+          const col = listenerColor(note.slot);
+
+          const tailLen = Math.min(54, 18 + note.intensity * 34);
+          const grad = tCtx.createLinearGradient(x, y, x - tailLen, y);
+          grad.addColorStop(0, hexToRgba(col, fade * 0.88));
+          grad.addColorStop(1, hexToRgba(col, 0));
+          tCtx.strokeStyle = grad;
+          tCtx.lineWidth = 2.8 + note.intensity * 1.8;
+          tCtx.lineCap = 'round';
+          tCtx.beginPath();
+          tCtx.moveTo(x, y);
+          tCtx.lineTo(x - tailLen, y);
+          tCtx.stroke();
+
+          tCtx.fillStyle = hexToRgba(col, fade);
+          tCtx.beginPath();
+          tCtx.arc(x, y, 3.0, 0, Math.PI * 2);
+          tCtx.fill();
+
+          if (age < 1.1) {
+            tCtx.fillStyle = hexToRgba(palette.fg, (1 - age / 1.1) * 0.88);
+            tCtx.textAlign = 'left';
+            tCtx.fillText(note.label, Math.min(tw - 26, x + 6), y);
+          }
+        }
+
+        // 2. Time Domain Waveform
+        const { w: ww, h: wh, dpr: wdpr } = resizeCanvas(waveCanvas);
+        wCtx.setTransform(wdpr, 0, 0, wdpr, 0, 0);
+        wCtx.clearRect(0, 0, ww, wh);
+        wCtx.strokeStyle = hexToRgba(palette.border, 0.7);
+        wCtx.lineWidth = 1;
+        wCtx.beginPath();
+        wCtx.moveTo(0, wh * 0.5);
+        wCtx.lineTo(ww, wh * 0.5);
+        wCtx.stroke();
+
+        wCtx.strokeStyle = palette.c1;
+        wCtx.lineWidth = 1.6;
+        wCtx.beginPath();
+        if (audio.ready && audio.analyser) {
+          audio.analyser.getByteTimeDomainData(audio.waveData);
+          const len = audio.waveData.length;
+          for (let i = 0; i < len; i++) {
+            const v = (audio.waveData[i] - 128) / 128;
+            const x = (i / (len - 1)) * ww;
+            const y = wh * 0.5 + v * wh * 0.44;
+            if (i === 0) wCtx.moveTo(x, y);
+            else wCtx.lineTo(x, y);
+          }
+        } else {
+          wCtx.moveTo(0, wh * 0.5);
+          wCtx.lineTo(ww, wh * 0.5);
+        }
+        wCtx.stroke();
+
+        // 3. Frequency Domain Spectrum
+        const { w: sw, h: sh, dpr: sdpr } = resizeCanvas(spectrumCanvas);
+        sCtx.setTransform(sdpr, 0, 0, sdpr, 0, 0);
+        sCtx.clearRect(0, 0, sw, sh);
+
+        if (audio.ready && audio.analyser) {
+          audio.analyser.getByteFrequencyData(audio.freqData);
+          const bins = 44;
+          const barW = sw / bins;
+          for (let i = 0; i < bins; i++) {
+            const val = audio.freqData[i + 1] / 255;
+            const barH = Math.max(2, val * (sh - 8));
+            sCtx.fillStyle = hexToRgba(i % 3 === 0 ? palette.c3 : palette.c2, 0.35 + val * 0.65);
+            sCtx.fillRect(i * barW + 1, sh - barH, Math.max(1.5, barW - 2), barH);
+          }
+        } else {
+          const bins = 24;
+          const barW = sw / bins;
+          sCtx.fillStyle = hexToRgba(palette.muted, 0.2);
+          for (let i = 0; i < bins; i++) {
+            sCtx.fillRect(i * barW + 1, sh - 3, Math.max(1.5, barW - 2), 2);
+          }
+        }
+      }
+
+      // =========================================================================
+      // 7. MAIN SIMULATION & MULTI-LISTENER PROJECTION LOOP
+      // =========================================================================
+      let lastTs = performance.now();
+
+      function tick(ts) {
+        const dt = Math.min(0.05, (ts - lastTs) / 1000);
+        lastTs = ts;
+        state.simTime += dt;
+
+        if (state.autoRotate && !pointer.dragging && !state.sculptMode) {
+          state.camYaw += dt * 0.13;
+        }
+
+        const nodes = state.crystal.nodes;
+        const maxEnergy = new Float32Array(nodes.length);
+
+        // Update each simultaneous listener
+        for (const l of state.listeners) {
+          if (state.isPlaying && !l.muted) {
+            if (l.pathMode === 'drift' && nodes.length > 0) {
+              l.drift.t += dt * Math.abs(l.speed) * 0.45;
+              if (l.drift.t >= 1) {
+                l.drift.t = 0;
+                const curr = Math.min(l.drift.toIdx, nodes.length - 1);
+                const neighbors = state.crystal.adj[curr];
+                let next = curr;
+                if (neighbors && neighbors.length > 0) {
+                  const choices = neighbors.filter(n => n !== l.drift.fromIdx);
+                  const pool = choices.length > 0 ? choices : neighbors;
+                  next = pool[Math.floor(Math.random() * pool.length)];
+                } else {
+                  next = Math.floor(Math.random() * nodes.length);
+                }
+                l.drift.fromIdx = curr;
+                l.drift.toIdx = next;
+              }
+            } else if (l.pathMode !== 'manual') {
+              l.phase += dt * l.speed * 0.68;
+            }
+          }
+
+          l.readHead = computeListenerPoint(l);
+
+          const lastT = l.trail3D[l.trail3D.length - 1];
+          if (!lastT || Math.hypot(lastT.x - l.readHead.x, lastT.y - l.readHead.y, lastT.z - l.readHead.z) > 0.028) {
+            l.trail3D.push({ ...l.readHead });
+            if (l.trail3D.length > 44) l.trail3D.shift();
+          }
+
+          const active = [];
+          const ap = l.aperture;
+          const strikeRadius = ap * 0.60;
+          const minCooldown = Math.max(0.28, 0.85 / Math.max(0.35, Math.abs(l.speed)));
+
+          for (const node of nodes) {
+            const d = Math.hypot(node.x - l.readHead.x, node.y - l.readHead.y, node.z - l.readHead.z);
+            const rawWeight = Math.max(0, 1 - d / ap);
+            const smoothWeight = rawWeight * rawWeight;
+            if (!l.muted && smoothWeight > maxEnergy[node.id]) {
+              maxEnergy[node.id] = smoothWeight;
+            }
+            if (!l.muted && smoothWeight > 0.04) {
+              active.push({ node, weight: smoothWeight, dist: d });
+            }
+
+            if (state.isPlaying && !l.muted && d < strikeRadius) {
+              const lastHit = node.lastStrikes[l.id] ?? -10;
+              if (state.simTime - lastHit > minCooldown && (Math.abs(l.speed) > 0.02 || l.pathMode === 'manual')) {
+                node.lastStrikes[l.id] = state.simTime;
+                audio.strikeNode(node, Math.min(1, 0.42 + smoothWeight * 0.55), l);
+              }
+            }
+          }
+
+          active.sort((a, b) => b.weight - a.weight);
+          l.activeNodes = active.slice(0, 6);
+        }
+
+        // Smooth node visual energies
+        for (const node of nodes) {
+          node.energy += (maxEnergy[node.id] - node.energy) * Math.min(1, dt * 10);
+          node.pulse = Math.max(0, node.pulse - dt * 1.6);
+        }
+
+        // Detect Harmonic Convergence between pairs of active listeners sharing a facet
+        state.convergences = [];
+        for (let i = 0; i < state.listeners.length; i++) {
+          for (let j = i + 1; j < state.listeners.length; j++) {
+            const lA = state.listeners[i], lB = state.listeners[j];
+            if (lA.muted || lB.muted) continue;
+            const idsA = new Set(lA.activeNodes.filter(a => a.weight > 0.22).map(a => a.node.id));
+            for (const bItem of lB.activeNodes) {
+              if (bItem.weight > 0.22 && idsA.has(bItem.node.id)) {
+                state.convergences.push({ lA, lB, nodeId: bItem.node.id });
+                break;
+              }
+            }
+          }
+        }
+
+        audio.updatePadFromListeners();
+
+        // Update HUD for focused listener
+        const focused = getFocusedListener();
+        document.getElementById('hud-listener-tag').textContent = focused.name;
+        document.getElementById('hud-listener-tag').style.color = listenerColor(focused.slot);
+        document.getElementById('coord-t1').textContent = (focused.readHead.x >= 0 ? '+' : '') + focused.readHead.x.toFixed(2);
+        document.getElementById('coord-t2').textContent = (focused.readHead.y >= 0 ? '+' : '') + focused.readHead.y.toFixed(2);
+        document.getElementById('coord-t3').textContent = (focused.readHead.z >= 0 ? '+' : '') + focused.readHead.z.toFixed(2);
+
+        const convEl = document.getElementById('convergence-banner');
+        if (state.convergences.length > 0 && state.isPlaying) {
+          const c = state.convergences[0];
+          const n = nodes[c.nodeId];
+          convEl.classList.remove('hidden');
+          convEl.textContent = `Convergence: ${c.lA.id} + ${c.lB.id} meeting at ${n ? n.ratioLabel : ''}`;
+        } else {
+          convEl.classList.add('hidden');
+        }
+
+        if (state.isPlaying) {
+          const allActive = state.listeners
+            .filter(l => !l.muted)
+            .flatMap(l => l.activeNodes.slice(0, 2).map(a => ({
+              ratio: a.node.ratio * Math.pow(2, l.octaveShift),
+              ratioLabel: a.node.ratioLabel
+            })));
+          if (allActive.length > 0) {
+            const uniqueNotes = [...new Set(allActive.map(a => ratioToNoteName(a.ratio, state.rootHz)))].slice(0, 5);
+            const uniqueRatios = [...new Set(allActive.map(a => a.ratioLabel))].slice(0, 5);
+            document.getElementById('active-ratios').textContent = `Active facets: ${uniqueRatios.join(' · ')}`;
+            document.getElementById('active-chord-name').textContent = uniqueNotes.join(' ');
+          } else {
+            document.getElementById('active-ratios').textContent = 'Gliding between crystal planes…';
+          }
+        } else {
+          document.getElementById('active-ratios').textContent = state.sculptMode
+            ? 'Sculpt Mode: click empty space to place facets, click node to select'
+            : 'Click any crystal node or press Project';
+          document.getElementById('active-chord-name').textContent = 'Paused';
+        }
+
+        drawCrystal();
+        drawTimelineAndAudio();
+        requestAnimationFrame(tick);
+      }
+
+      // =========================================================================
+      // 8. CRYSTAL SCULPTOR OPERATIONS
+      // =========================================================================
+      function addSculptedFacetAt(pt) {
+        ensureCustomModeForEdit();
+        const rawPts = [];
+        const sym = state.sculptSymmetry;
+        if (sym === 'none') {
+          rawPts.push(pt);
+        } else if (sym === 'mirror') {
+          rawPts.push(pt);
+          rawPts.push({ x: -pt.x, y: -pt.y, z: -pt.z });
+        } else if (sym === 'axial') {
+          rawPts.push({ x: pt.x, y: pt.y, z: pt.z });
+          rawPts.push({ x: -pt.y, y: pt.x, z: pt.z });
+          rawPts.push({ x: -pt.x, y: -pt.y, z: pt.z });
+          rawPts.push({ x: pt.y, y: -pt.x, z: pt.z });
+        } else if (sym === 'octa') {
+          const r = Math.max(0.25, Math.min(0.95, Math.hypot(pt.x, pt.y, pt.z)));
+          rawPts.push(
+            { x: r, y: 0, z: 0 }, { x: -r, y: 0, z: 0 },
+            { x: 0, y: r, z: 0 }, { x: 0, y: -r, z: 0 },
+            { x: 0, y: 0, z: r }, { x: 0, y: 0, z: -r }
+          );
+        }
+
+        const selVal = document.getElementById('select-sculpt-ratio').value.split('|');
+        const manualRatio = parseFloat(selVal[0]);
+        const manualLbl = selVal[1];
+
+        const addedNodes = [];
+        for (const p of rawPts) {
+          if (customNodesStore.length >= 44) break;
+          // Avoid overlapping an existing node too closely
+          const tooClose = customNodesStore.some(n => Math.hypot(n.x - p.x, n.y - p.y, n.z - p.z) < 0.14);
+          if (tooClose) continue;
+          const tuned = state.sculptAutoTune
+            ? autoTuneFromPosition(p.x, p.y, p.z)
+            : { r: manualRatio, lbl: manualLbl };
+          const node = makeNode(customNodesStore.length, p.x, p.y, p.z, tuned.r, tuned.lbl);
+          customNodesStore.push(node);
+          addedNodes.push(node);
+        }
+
+        if (addedNodes.length > 0) {
+          customNodesStore.forEach((n, i) => { n.id = i; });
+          saveCustomNodes(customNodesStore);
+          state.crystal = rebuildCustomTopology(customNodesStore);
+          state.selectedNodeId = addedNodes[0].id;
+          updateCrystalHeaderSubtitle();
+          updateSculptInspector();
+          // Audibly crystallize the newly placed facet(s)!
+          addedNodes.forEach((n, idx) => {
+            setTimeout(() => audio.strikeNode(n, 0.72), idx * 45);
+          });
+        }
+      }
+
+      function deleteSelectedNode() {
+        if (state.selectedNodeId < 0) return;
+        ensureCustomModeForEdit();
+        if (customNodesStore.length <= 1) return;
+        customNodesStore.splice(state.selectedNodeId, 1);
+        customNodesStore.forEach((n, i) => { n.id = i; });
+        saveCustomNodes(customNodesStore);
+        state.crystal = rebuildCustomTopology(customNodesStore);
+        state.selectedNodeId = -1;
+        updateCrystalHeaderSubtitle();
+        updateSculptInspector();
+      }
+
+      function updateSculptInspector() {
+        const lbl = document.getElementById('selected-node-label');
+        const btnApply = document.getElementById('btn-apply-ratio');
+        const btnDel = document.getElementById('btn-delete-node');
+        const node = state.crystal?.nodes[state.selectedNodeId];
+        if (node) {
+          lbl.textContent = `${ratioToNoteName(node.ratio, state.rootHz)} (${node.ratioLabel})`;
+          btnApply.disabled = false;
+          btnDel.disabled = state.crystal.nodes.length <= 1;
+        } else {
+          lbl.textContent = 'None';
+          btnApply.disabled = true;
+          btnDel.disabled = true;
+        }
+      }
+
+      // =========================================================================
+      // 9. POINTER INTERACTION
+      // =========================================================================
+      const pointer = {
+        dragging: false,
+        moved: false,
+        startX: 0,
+        startY: 0,
+        lastX: 0,
+        lastY: 0
+      };
+
+      function hitTestNode(clientX, clientY) {
+        const rect = crystalCanvas.getBoundingClientRect();
+        const mx = clientX - rect.left;
+        const my = clientY - rect.top;
+        let bestId = -1, bestDist = 20;
+        for (const item of projectedNodesCache) {
+          const d = Math.hypot(item.p.sx - mx, item.p.sy - my);
+          if (d < bestDist) { bestDist = d; bestId = item.node.id; }
+        }
+        return bestId;
+      }
+
+      function updateFocusedManualProbe(clientX, clientY) {
+        const focused = getFocusedListener();
+        const rect = crystalCanvas.getBoundingClientRect();
+        const nx = ((clientX - rect.left) / rect.width - 0.5) * 2.1;
+        const ny = -(((clientY - rect.top) / rect.height - 0.5) * 2.1);
+        focused.manualPos.x = Math.max(-1, Math.min(1, nx));
+        focused.manualPos.y = Math.max(-1, Math.min(1, ny));
+      }
+
+      crystalCanvas.addEventListener('pointerdown', e => {
+        crystalCanvas.setPointerCapture(e.pointerId);
+        pointer.dragging = true;
+        pointer.moved = false;
+        pointer.startX = pointer.lastX = e.clientX;
+        pointer.startY = pointer.lastY = e.clientY;
+        const focused = getFocusedListener();
+        if (!state.sculptMode && focused.pathMode === 'manual' && !e.shiftKey) {
+          audio.init();
+          updateFocusedManualProbe(e.clientX, e.clientY);
+        }
+      });
+
+      crystalCanvas.addEventListener('pointermove', e => {
+        const focused = getFocusedListener();
+        if (pointer.dragging) {
+          const dx = e.clientX - pointer.lastX;
+          const dy = e.clientY - pointer.lastY;
+          if (Math.hypot(e.clientX - pointer.startX, e.clientY - pointer.startY) > 5) {
+            pointer.moved = true;
+          }
+          if (!state.sculptMode && focused.pathMode === 'manual' && !e.shiftKey) {
+            updateFocusedManualProbe(e.clientX, e.clientY);
+          } else {
+            state.camYaw += dx * 0.008;
+            state.camPitch = Math.max(-1.25, Math.min(1.25, state.camPitch + dy * 0.008));
+          }
+          pointer.lastX = e.clientX;
+          pointer.lastY = e.clientY;
+        } else {
+          state.hoveredNodeId = hitTestNode(e.clientX, e.clientY);
+          crystalCanvas.style.cursor = state.hoveredNodeId >= 0
+            ? 'pointer'
+            : (state.sculptMode || focused.pathMode === 'manual' ? 'crosshair' : 'grab');
+        }
+      });
+
+      crystalCanvas.addEventListener('pointerup', e => {
+        if (!pointer.moved) {
+          const hitId = hitTestNode(e.clientX, e.clientY);
+          if (state.sculptMode) {
+            if (hitId >= 0) {
+              state.selectedNodeId = hitId;
+              updateSculptInspector();
+              audio.strikeNode(state.crystal.nodes[hitId], 0.8);
+            } else {
+              const rect = crystalCanvas.getBoundingClientRect();
+              const pt = unprojectToDepthPlane(e.clientX - rect.left, e.clientY - rect.top, rect.width, rect.height, state.sculptZ);
+              addSculptedFacetAt(pt);
+            }
+          } else if (hitId >= 0) {
+            const node = state.crystal.nodes[hitId];
+            audio.strikeNode(node, 0.88, getFocusedListener());
+            const neighbors = state.crystal.adj[hitId] || [];
+            neighbors.slice(0, 3).forEach((nid, i) => {
+              setTimeout(() => {
+                if (state.crystal.nodes[nid]) {
+                  audio.strikeNode(state.crystal.nodes[nid], 0.3, getFocusedListener());
+                }
+              }, 85 * (i + 1));
+            });
+          }
+        }
+        pointer.dragging = false;
+      });
+
+      crystalCanvas.addEventListener('wheel', e => {
+        e.preventDefault();
+        state.camZoom = Math.max(0.65, Math.min(1.75, state.camZoom - e.deltaY * 0.001));
+      }, { passive: false });
+
+      window.addEventListener('keydown', e => {
+        if (state.sculptMode && (e.key === 'Delete' || e.key === 'Backspace') && state.selectedNodeId >= 0) {
+          if (document.activeElement.tagName !== 'INPUT' && document.activeElement.tagName !== 'SELECT') {
+            e.preventDefault();
+            deleteSelectedNode();
+          }
+        }
+      });
+
+      // =========================================================================
+      // 10. UI SYNC & CONTROLS WIRING
+      // =========================================================================
+      function updateHintText() {
+        const focused = getFocusedListener();
+        const hintEl = document.getElementById('hint-text');
+        if (state.sculptMode) {
+          hintEl.textContent = 'Sculpt Mode: Click empty space to crystallize facets · Click a node to select/tune · Drag to orbit';
+        } else if (focused.pathMode === 'manual') {
+          hintEl.textContent = `Drag inside crystal to steer ${focused.name} · Shift+Drag to orbit camera`;
+        } else {
+          hintEl.textContent = 'Drag to orbit view · Click any node to resonate · Scroll to zoom';
+        }
+      }
+
+      function updateTabStyles() {
+        document.querySelectorAll('.crystal-btn').forEach(btn => {
+          const active = btn.dataset.crystal === state.crystalKey;
+          btn.className = `crystal-btn px-2.5 py-1.5 rounded-md text-xs font-medium transition cursor-pointer ${
+            active
+              ? 'bg-[var(--primary)] text-[var(--primary-foreground)]'
+              : 'text-[var(--muted-foreground)] hover:text-[var(--foreground)] hover:bg-[var(--secondary)]'
+          }`;
+        });
+
+        document.querySelectorAll('.root-btn').forEach(btn => {
+          const active = btn.dataset.name === state.rootName;
+          btn.className = `root-btn px-2 py-1 rounded text-xs font-mono transition cursor-pointer ${
+            active
+              ? 'bg-[var(--primary)] text-[var(--primary-foreground)]'
+              : 'bg-[var(--background)] border border-[var(--border)] text-[var(--muted-foreground)] hover:text-[var(--foreground)]'
+          }`;
+        });
+
+        document.querySelectorAll('.sym-btn').forEach(btn => {
+          const active = btn.dataset.sym === state.sculptSymmetry;
+          btn.className = `sym-btn px-2 py-1 rounded text-xs transition cursor-pointer ${
+            active
+              ? 'bg-[var(--primary)] text-[var(--primary-foreground)]'
+              : 'bg-[var(--background)] border border-[var(--border)] text-[var(--muted-foreground)] hover:text-[var(--foreground)]'
+          }`;
+        });
+
+        const btnSculpt = document.getElementById('btn-toggle-sculpt');
+        document.getElementById('sculpt-panel').classList.toggle('hidden', !state.sculptMode);
+        btnSculpt.className = `inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-medium border transition cursor-pointer ${
+          state.sculptMode
+            ? 'bg-[var(--primary)] text-[var(--primary-foreground)] border-[var(--primary)]'
+            : 'bg-[var(--card)] text-[var(--foreground)] border-[var(--border)] hover:bg-[var(--secondary)]'
+        }`;
+        document.getElementById('label-sculpt').textContent = state.sculptMode ? 'Sculpting…' : 'Sculpt Crystal';
+        updateHintText();
+      }
+
+      function renderListenerUI() {
+        const tabsEl = document.getElementById('listener-tabs');
+        const legendEl = document.getElementById('ribbon-legend');
+        tabsEl.innerHTML = '';
+        legendEl.innerHTML = '';
+
+        for (const l of state.listeners) {
+          const col = listenerColor(l.slot);
+          const isFocused = l.id === state.focusedListenerId;
+
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = `inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-medium border transition cursor-pointer ${
+            isFocused
+              ? 'bg-[var(--secondary)] border-[var(--foreground)]/40 text-[var(--foreground)]'
+              : 'bg-[var(--background)] border-[var(--border)] text-[var(--muted-foreground)] hover:text-[var(--foreground)]'
+          }`;
+          btn.innerHTML = `<span class="w-2 h-2 rounded-full" style="background:${l.muted ? 'var(--muted-foreground)' : col}"></span><span>${l.name}${l.muted ? ' (muted)' : ''}</span>`;
+          btn.addEventListener('click', () => {
+            state.focusedListenerId = l.id;
+            renderListenerUI();
+          });
+          tabsEl.appendChild(btn);
+
+          const leg = document.createElement('span');
+          leg.className = 'inline-flex items-center gap-1';
+          leg.innerHTML = `<span class="w-2 h-2 rounded-full" style="background:${l.muted ? 'var(--muted-foreground)' : col}"></span><span>${l.id}</span>`;
+          legendEl.appendChild(leg);
+        }
+
+        const btnAdd = document.getElementById('btn-add-listener');
+        btnAdd.classList.toggle('hidden', state.listeners.length >= 3);
+
+        // Sync focused listener controls
+        const f = getFocusedListener();
+        const fCol = listenerColor(f.slot);
+        document.getElementById('focused-dot').style.background = f.muted ? 'var(--muted-foreground)' : fCol;
+        document.getElementById('focused-title').textContent = `${f.name} · ${f.voiceLabel}`;
+
+        const btnMute = document.getElementById('btn-listener-mute');
+        btnMute.textContent = f.muted ? 'Unmute' : 'Mute';
+        const btnRemove = document.getElementById('btn-listener-remove');
+        btnRemove.classList.toggle('hidden', state.listeners.length <= 1);
+
+        document.querySelectorAll('.path-btn').forEach(btn => {
+          const active = btn.dataset.path === f.pathMode;
+          btn.className = `path-btn px-2.5 py-1.5 rounded-md text-xs font-medium transition cursor-pointer ${
+            active
+              ? 'bg-[var(--primary)] text-[var(--primary-foreground)]'
+              : 'text-[var(--muted-foreground)] hover:text-[var(--foreground)] hover:bg-[var(--secondary)]'
+          }`;
+        });
+
+        document.querySelectorAll('.oct-btn').forEach(btn => {
+          const active = parseInt(btn.dataset.oct, 10) === f.octaveShift;
+          btn.className = `oct-btn px-2 py-1 rounded text-xs font-mono transition cursor-pointer ${
+            active
+              ? 'bg-[var(--primary)] text-[var(--primary-foreground)]'
+              : 'bg-[var(--background)] border border-[var(--border)] text-[var(--muted-foreground)] hover:text-[var(--foreground)]'
+          }`;
+        });
+
+        document.getElementById('slider-speed').value = f.speed;
+        const sign = f.speed > 0 ? '+' : '';
+        document.getElementById('val-speed').textContent = `${sign}${f.speed.toFixed(2)}×`;
+        document.getElementById('btn-freeze').textContent = Math.abs(f.speed) < 0.02 ? 'Resume' : 'Freeze';
+
+        document.getElementById('slider-slice').value = f.sliceAngleDeg;
+        document.getElementById('val-slice').textContent = `${f.sliceAngleDeg}°`;
+
+        document.getElementById('slider-aperture').value = f.aperture;
+        document.getElementById('val-aperture').textContent = f.aperture.toFixed(2);
+
+        document.getElementById('manual-depth-row').classList.toggle('hidden', f.pathMode !== 'manual');
+        document.getElementById('slider-manual-z').value = f.manualPos.z;
+        document.getElementById('val-manual-z').textContent = `${f.manualPos.z >= 0 ? '+' : ''}${f.manualPos.z.toFixed(2)}`;
+
+        updateHintText();
+      }
+
+      // Play / Pause
+      const btnPlay = document.getElementById('btn-play');
+      btnPlay.addEventListener('click', () => {
+        state.isPlaying = !state.isPlaying;
+        if (state.isPlaying) {
+          audio.init();
+          audio.updateMasterGain();
+        } else {
+          audio.updateMasterGain();
+        }
+        document.getElementById('icon-play').classList.toggle('hidden', state.isPlaying);
+        document.getElementById('icon-pause').classList.toggle('hidden', !state.isPlaying);
+        document.getElementById('label-play').textContent = state.isPlaying ? 'Pause Projection' : 'Project into Space/Time';
+      });
+
+      // Strike Whole
+      document.getElementById('btn-resonate-all').addEventListener('click', () => {
+        audio.init();
+        audio.updateMasterGain();
+        const nodes = state.crystal.nodes;
+        const step = Math.max(1, Math.floor(nodes.length / 7));
+        let count = 0;
+        for (let i = 0; i < nodes.length && count < 7; i += step) {
+          const n = nodes[i];
+          setTimeout(() => audio.strikeNode(n, 0.62), count * 24);
+          count++;
+        }
+      });
+
+      // Sculpt Toggle & Controls
+      document.getElementById('btn-toggle-sculpt').addEventListener('click', () => {
+        state.sculptMode = !state.sculptMode;
+        if (state.sculptMode) state.autoRotate = false;
+        document.getElementById('btn-auto-rotate').textContent = `Auto-Orbit: ${state.autoRotate ? 'On' : 'Off'}`;
+        updateTabStyles();
+      });
+
+      document.getElementById('btn-sculpt-done').addEventListener('click', () => {
+        state.sculptMode = false;
+        updateTabStyles();
+      });
+
+      document.querySelectorAll('.sym-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.sculptSymmetry = btn.dataset.sym;
+          updateTabStyles();
+        });
+      });
+
+      document.getElementById('slider-sculpt-z').addEventListener('input', e => {
+        state.sculptZ = parseFloat(e.target.value);
+        document.getElementById('val-sculpt-z').textContent = `${state.sculptZ >= 0 ? '+' : ''}${state.sculptZ.toFixed(2)}`;
+      });
+
+      document.getElementById('chk-auto-tune').addEventListener('change', e => {
+        state.sculptAutoTune = e.target.checked;
+      });
+
+      document.getElementById('btn-apply-ratio').addEventListener('click', () => {
+        if (state.selectedNodeId < 0) return;
+        ensureCustomModeForEdit();
+        const node = customNodesStore[state.selectedNodeId];
+        if (!node) return;
+        const [rStr, lbl] = document.getElementById('select-sculpt-ratio').value.split('|');
+        node.ratio = parseFloat(rStr);
+        node.ratioLabel = lbl;
+        saveCustomNodes(customNodesStore);
+        state.crystal = rebuildCustomTopology(customNodesStore);
+        updateSculptInspector();
+        audio.strikeNode(node, 0.85);
+      });
+
+      document.getElementById('btn-delete-node').addEventListener('click', deleteSelectedNode);
+
+      document.getElementById('btn-sculpt-clear').addEventListener('click', () => {
+        customNodesStore = [makeNode(0, 0, 0, 0, 1, '1:1')];
+        saveCustomNodes(customNodesStore);
+        loadCrystal('custom');
+        audio.strikeNode(state.crystal.nodes[0], 0.75);
+      });
+
+      document.getElementById('btn-sculpt-clone').addEventListener('click', () => {
+        customNodesStore = state.crystal.nodes.map((n, i) => makeNode(i, n.x, n.y, n.z, n.ratio, n.ratioLabel));
+        saveCustomNodes(customNodesStore);
+        loadCrystal('custom');
+      });
+
+      document.getElementById('btn-sculpt-seed').addEventListener('click', () => {
+        const nodes = [makeNode(0, 0, 0, 0, 1, '1:1')];
+        const rings = 2;
+        for (let ring = 0; ring < rings; ring++) {
+          const rad = 0.52 + Math.random() * 0.42;
+          const z = (ring === 0 ? 1 : -1) * (0.25 + Math.random() * 0.55);
+          const sides = Math.random() > 0.5 ? 4 : 6;
+          const rot = Math.random() * Math.PI;
+          for (let k = 0; k < sides; k++) {
+            const ang = rot + (k / sides) * Math.PI * 2;
+            const x = Math.cos(ang) * rad;
+            const y = Math.sin(ang) * rad;
+            const tuned = autoTuneFromPosition(x, y, z);
+            nodes.push(makeNode(nodes.length, x, y, z, tuned.r, tuned.lbl));
+          }
+        }
+        customNodesStore = nodes;
+        saveCustomNodes(customNodesStore);
+        loadCrystal('custom');
+        // Preview shimmer chord
+        nodes.slice(0, 6).forEach((n, i) => setTimeout(() => audio.strikeNode(n, 0.55), i * 35));
+      });
+
+      // Crystal & Root selectors
+      document.querySelectorAll('.crystal-btn').forEach(btn => {
+        btn.addEventListener('click', () => loadCrystal(btn.dataset.crystal));
+      });
+
+      document.querySelectorAll('.root-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.rootHz = parseFloat(btn.dataset.hz);
+          state.rootName = btn.dataset.name;
+          updateTabStyles();
+          updateSculptInspector();
+        });
+      });
+
+      document.getElementById('btn-mobile-controls').addEventListener('click', () => {
+        const bar = document.getElementById('selector-bar');
+        bar.classList.toggle('hidden');
+        bar.classList.toggle('flex');
+      });
+
+      document.getElementById('btn-auto-rotate').addEventListener('click', () => {
+        state.autoRotate = !state.autoRotate;
+        document.getElementById('btn-auto-rotate').textContent = `Auto-Orbit: ${state.autoRotate ? 'On' : 'Off'}`;
+      });
+
+      // Multi-Listener Actions
+      document.getElementById('btn-add-listener').addEventListener('click', () => {
+        if (state.listeners.length >= 3) return;
+        const usedSlots = new Set(state.listeners.map(l => l.slot));
+        const nextSlot = [0, 1, 2].find(s => !usedSlots.has(s));
+        if (nextSlot === undefined) return;
+        const nl = createListener(nextSlot);
+        nl.drift = { fromIdx: 0, toIdx: Math.min(1, Math.max(0, state.crystal.nodes.length - 1)), t: 0 };
+        state.listeners.push(nl);
+        state.focusedListenerId = nl.id;
+        renderListenerUI();
+      });
+
+      document.getElementById('btn-stereo-split').addEventListener('click', () => {
+        state.stereoSplit = !state.stereoSplit;
+        document.getElementById('btn-stereo-split').textContent = `Stereo Split: ${state.stereoSplit ? 'On' : 'Off'}`;
+      });
+
+      document.getElementById('btn-listener-mute').addEventListener('click', () => {
+        const f = getFocusedListener();
+        f.muted = !f.muted;
+        renderListenerUI();
+      });
+
+      document.getElementById('btn-listener-remove').addEventListener('click', () => {
+        if (state.listeners.length <= 1) return;
+        state.listeners = state.listeners.filter(l => l.id !== state.focusedListenerId);
+        state.focusedListenerId = state.listeners[0].id;
+        renderListenerUI();
+      });
+
+      // Focused Listener Parameters
+      document.querySelectorAll('.path-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const f = getFocusedListener();
+          f.pathMode = btn.dataset.path;
+          f.trail3D = [];
+          renderListenerUI();
+        });
+      });
+
+      document.querySelectorAll('.oct-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const f = getFocusedListener();
+          f.octaveShift = parseInt(btn.dataset.oct, 10);
+          renderListenerUI();
+        });
+      });
+
+      document.getElementById('slider-speed').addEventListener('input', e => {
+        const f = getFocusedListener();
+        f.speed = parseFloat(e.target.value);
+        if (Math.abs(f.speed) > 0.05) f.lastNonZeroSpeed = f.speed;
+        renderListenerUI();
+      });
+
+      document.getElementById('btn-freeze').addEventListener('click', () => {
+        const f = getFocusedListener();
+        if (Math.abs(f.speed) < 0.02) {
+          f.speed = f.lastNonZeroSpeed || 1.0;
+        } else {
+          f.lastNonZeroSpeed = f.speed;
+          f.speed = 0;
+        }
+        renderListenerUI();
+      });
+
+      document.getElementById('slider-slice').addEventListener('input', e => {
+        const f = getFocusedListener();
+        f.sliceAngleDeg = parseInt(e.target.value, 10);
+        document.getElementById('val-slice').textContent = `${f.sliceAngleDeg}°`;
+      });
+
+      document.getElementById('slider-manual-z').addEventListener('input', e => {
+        const f = getFocusedListener();
+        f.manualPos.z = parseFloat(e.target.value);
+        document.getElementById('val-manual-z').textContent = `${f.manualPos.z >= 0 ? '+' : ''}${f.manualPos.z.toFixed(2)}`;
+      });
+
+      document.getElementById('slider-aperture').addEventListener('input', e => {
+        const f = getFocusedListener();
+        f.aperture = parseFloat(e.target.value);
+        document.getElementById('val-aperture').textContent = f.aperture.toFixed(2);
+      });
+
+      document.getElementById('slider-shimmer').addEventListener('input', e => {
+        const pct = parseInt(e.target.value, 10);
+        state.shimmer = pct / 100;
+        document.getElementById('val-shimmer').textContent = `${pct}%`;
+        audio.updateMasterGain();
+      });
+
+      document.getElementById('slider-volume').addEventListener('input', e => {
+        state.volume = parseInt(e.target.value, 10) / 100;
+        audio.updateMasterGain();
+      });
+
+      document.getElementById('btn-reset-listener').addEventListener('click', () => {
+        const f = getFocusedListener();
+        const tpl = LISTENER_TEMPLATES[f.slot];
+        f.pathMode = tpl.defaultPath;
+        f.speed = tpl.defaultSpeed;
+        f.sliceAngleDeg = tpl.defaultSlice;
+        f.aperture = tpl.defaultAperture;
+        f.octaveShift = tpl.defaultOctave;
+        f.muted = false;
+        f.trail3D = [];
+        renderListenerUI();
+      });
+
+      // Theme toggle (standalone web)
+      const btnTheme = document.getElementById("btn-theme-toggle");
+      const labelTheme = document.getElementById("label-theme");
+      function syncThemeBtn() {
+        const isLight = document.documentElement.classList.contains("light");
+        if (labelTheme) labelTheme.textContent = isLight ? "Dark" : "Light";
+      }
+      if (btnTheme) {
+        btnTheme.addEventListener("click", () => {
+          const isLight = document.documentElement.classList.toggle("light");
+          try { localStorage.setItem("timespace_theme", isLight ? "light" : "dark"); } catch (_) {}
+          syncThemeBtn();
+          window.dispatchEvent(new Event("themechange"));
+        });
+        syncThemeBtn();
+      }
+
+      // Boot
+      loadCrystal('octahedron');
+      renderListenerUI();
+      requestAnimationFrame(tick);
+    })();
+  </script>
+</body>
+</html>
